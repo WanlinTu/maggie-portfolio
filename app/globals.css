@@ -397,3 +397,11 @@ button { color: inherit; }
 }
 
 .site-content { position: relative; z-index: 1; }
+
+/* Native sparkle cursor replaces the pointer without a delayed follower. */
+@media (hover: hover) and (pointer: fine) {
+  body, a, button, summary, [role="button"] {
+    cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cpath d='M16 2L20 12L30 16L20 20L16 30L12 20L2 16L12 12Z' fill='%23FA5B9B' stroke='%232849DF' stroke-width='1.5'/%3E%3C/svg%3E") 16 16, auto !important;
+  }
+  input, textarea, [contenteditable="true"] { cursor: text !important; }
+}

@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { Bar, BarChart, CartesianGrid, Cell, LabelList, ResponsiveContainer, XAxis, YAxis } from 'recharts';
 import styles from './ProjectShowcase.module.css';
+import MentalHealthResults from './MentalHealthResults';
 
 type ProjectKey = 'financial' | 'mental' | 'operations';
 type Evaluation = 'annotation' | 'quintile';
@@ -18,7 +19,7 @@ const projects = {
   mental: {
     label: 'Mental-health NLP',
     title: 'Understanding community through language.',
-    description: 'Language preparation and topic analysis for a mental-health research project. The résumé describes a corpus of 918K+ posts; that is corpus scope, not an evaluation sample.',
+    description: 'Comparing language in r/CPTSD, r/PTSD, and r/Anxiety with computational linguistics. Explore draft-reported post counts for the 918,861-post cPTSD–Anxiety corpus.',
     link: '/projects/mental-health/',
     index: '02',
   },
@@ -141,7 +142,7 @@ export default function ProjectShowcase() {
           <a href={project.link} className={styles.caseLink}>Explore the case study <span aria-hidden="true">↗</span></a>
         </div>
         <div className={styles.visual}>
-          {active === 'financial' ? <EvaluationGraph /> : <WorkflowGraph key={active} project={active} />}
+          {active === 'financial' ? <EvaluationGraph /> : active === 'mental' ? <MentalHealthResults compact /> : <WorkflowGraph key={active} project={active} />}
         </div>
       </div>
     </div>
