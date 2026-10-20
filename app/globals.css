@@ -395,3 +395,5 @@ button { color: inherit; }
   .journey-track { gap: 0; }
   .journey-stop { min-height: 0; }
 }
+
+.site-content { position: relative; z-index: 1; }
