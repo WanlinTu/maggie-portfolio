@@ -11,9 +11,11 @@ Separate Next.js + TypeScript portfolio, inspired by the supplied Canva referenc
 
 ## Deployment
 
-The tracked `.openai/hosting.json` points to the independent Sites project. Initial hosting is owner-private. For Vercel, import this directory as a separate project, use the Next.js framework preset and `npm run build`. There is no database or runtime API dependency. No Vercel deployment or GitHub repository creation is implied by this source package.
+GitHub Pages: https://wanlintu.github.io/maggie-portfolio/
 
-Before a public launch, review research disclosure and current copy, set the production metadata URL, and change `robots` in `app/layout.tsx` when indexing is desired. Keep the Sites audience unchanged unless explicitly requested.
+Push to `main` to build and deploy through `.github/workflows/pages.yml`. The workflow sets `NEXT_PUBLIC_BASE_PATH=/maggie-portfolio` and `NEXT_PUBLIC_SITE_URL` for correct assets, navigation, and metadata. The old user homepage remains separate.
+
+For root-domain hosting, omit those variables. The `.openai/hosting.json` identity is retained for the separate private Sites publication; GitHub deployment does not change that audience. There is no runtime API or database.
 
 ## Content and interaction
 

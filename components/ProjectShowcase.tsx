@@ -1,4 +1,5 @@
 'use client';
+import { sitePath } from '@/lib/site-path';
 
 import { useState } from 'react';
 import { Bar, BarChart, CartesianGrid, Cell, LabelList, ResponsiveContainer, XAxis, YAxis } from 'recharts';
@@ -139,7 +140,7 @@ export default function ProjectShowcase() {
           <span className={styles.projectLabel}>{project.label}</span>
           <h3>{project.title}</h3>
           <p>{project.description}</p>
-          <a href={project.link} className={styles.caseLink}>Explore the case study <span aria-hidden="true">↗</span></a>
+          <a href={sitePath(project.link)} className={styles.caseLink}>Explore the case study <span aria-hidden="true">↗</span></a>
         </div>
         <div className={styles.visual}>
           {active === 'financial' ? <EvaluationGraph /> : active === 'mental' ? <MentalHealthResults compact /> : <WorkflowGraph key={active} project={active} />}

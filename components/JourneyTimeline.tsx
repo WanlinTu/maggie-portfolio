@@ -1,4 +1,5 @@
 'use client';
+import { sitePath } from '@/lib/site-path';
 import { useState } from 'react';
 const milestones = [
   { date: 'JUN — AUG 2023', place: 'Providence', title: 'Data Analyst Intern', organization: 'WaterFire Providence', kind: 'Experience', detail: 'Analyzed fundraising campaigns and donor records to inform outreach and improve data quality.' },
@@ -12,5 +13,5 @@ export default function JourneyTimeline() {
   const active = milestones[selected];
   return <div className="journey-layout"><div className="journey-track" role="group" aria-label="Select a career or education milestone">
     {milestones.map((item, index) => <button key={`${item.date}-${item.organization}`} className="journey-stop" type="button" aria-pressed={selected === index} aria-controls="journey-detail" onClick={() => setSelected(index)}><span className="journey-dot" aria-hidden="true"/><span className="journey-meta">{item.date}</span><span className="journey-title">{item.title}</span><span className="journey-org">{item.organization}</span></button>)}
-  </div><article className="journey-detail" id="journey-detail" aria-live="polite"><p className="detail-label">{active.kind}{active.place ? ` · ${active.place}` : ""}</p><h3>{active.title}</h3><p className="journey-detail-org">{active.organization}</p><p>{active.detail}</p><a className="project-link" href="/Maggie-Tu-Resume.pdf" target="_blank" rel="noreferrer">View my resume <span aria-hidden="true">↗</span></a></article></div>
+  </div><article className="journey-detail" id="journey-detail" aria-live="polite"><p className="detail-label">{active.kind}{active.place ? ` · ${active.place}` : ""}</p><h3>{active.title}</h3><p className="journey-detail-org">{active.organization}</p><p>{active.detail}</p><a className="project-link" href={sitePath('/Maggie-Tu-Resume.pdf')} target="_blank" rel="noreferrer">View my resume <span aria-hidden="true">↗</span></a></article></div>
 }

@@ -1,3 +1,4 @@
+import { sitePath } from '@/lib/site-path';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ArrowUpRight, Download } from 'lucide-react';
@@ -20,7 +21,7 @@ export default function MentalHealth() {
       <div className="case-meta"><span>HLAB · Vanderbilt</span><span>Python · MySQL · DLATK · MALLET</span><span>2020–2025 research window</span></div>
       <p className={styles.status}>April 2026 working draft · not peer reviewed · not for citation</p>
       <div className={styles.actions}>
-        <a className="button button-blue" href="/mental-health-working-draft.docx" download>Download the working draft <Download size={17} /></a>
+        <a className="button button-blue" href={sitePath('/mental-health-working-draft.docx')} download>Download the working draft <Download size={17} /></a>
         <a className="project-link" href="#reported-results">Explore the reported results <span aria-hidden="true">↓</span></a>
       </div>
     </header>
@@ -67,7 +68,7 @@ export default function MentalHealth() {
       <p>The study uses submissions rather than comments, misses May 2020, and reflects people who chose to participate on Reddit. Uneven yearly volumes may influence topic formation. Language shifts can generate research questions, but cannot establish causes, population prevalence, or treatment effects.</p>
       <p>This case study presents aggregate statistics and topic terms. It does not reproduce individual posts, usernames, or private research records.</p>
       <div className={styles.actions}>
-        <a className="button button-blue" href="/mental-health-working-draft.docx" download>Read the working draft <Download size={17} /></a>
+        <a className="button button-blue" href={sitePath('/mental-health-working-draft.docx')} download>Read the working draft <Download size={17} /></a>
         <a className="project-link" href="https://github.com/WanlinTu/cptsd-anxiety-nlp" target="_blank" rel="noreferrer">Project documentation <ArrowUpRight size={17} /></a>
       </div>
     </section>
