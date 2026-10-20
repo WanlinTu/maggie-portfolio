@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="700" height="740" viewBox="0 0 700 740" fill="none" role="img" aria-labelledby="title desc">
+  <title id="title">Abstract signal and architecture</title>
+  <desc id="desc">Colorful sculptural forms and flowing cobalt pathways suggest ideas becoming useful systems.</desc>
+  <defs>
+    <linearGradient id="mint" x1="103" y1="134" x2="335" y2="425" gradientUnits="userSpaceOnUse"><stop stop-color="#E2FFF0"/><stop offset="1" stop-color="#8BD9B7"/></linearGradient>
+    <linearGradient id="lilac" x1="364" y1="80" x2="586" y2="362" gradientUnits="userSpaceOnUse"><stop stop-color="#FFF9FF"/><stop offset="1" stop-color="#C9B8F6"/></linearGradient>
+    <linearGradient id="pink" x1="136" y1="408" x2="383" y2="680" gradientUnits="userSpaceOnUse"><stop stop-color="#FFB3D2"/><stop offset="1" stop-color="#F45C9A"/></linearGradient>
+    <linearGradient id="blue" x1="414" y1="344" x2="585" y2="577" gradientUnits="userSpaceOnUse"><stop stop-color="#7995FF"/><stop offset="1" stop-color="#2849DF"/></linearGradient>
+    <linearGradient id="lime" x1="441" y1="145" x2="553" y2="273" gradientUnits="userSpaceOnUse"><stop stop-color="#F2FFAA"/><stop offset="1" stop-color="#C7E64B"/></linearGradient>
+    <filter id="shadow" x="40" y="47" width="622" height="650" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="18"/></filter>
+    <filter id="soft" x="50" y="30" width="610" height="670" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feDropShadow dx="0" dy="18" stdDeviation="15" flood-color="#37327A" flood-opacity=".17"/></filter>
+  </defs>
+  <ellipse cx="350" cy="579" rx="252" ry="70" fill="#6F6AA6" opacity=".14" filter="url(#shadow)"/>
+  <g filter="url(#soft)">
+    <!-- Floating mint architectural block -->
+    <path d="M120 199 263 111l119 66-144 92-118-70Z" fill="#F2FFF8"/>
+    <path d="m120 199 118 70v180l-118-71V199Z" fill="url(#mint)"/>
+    <path d="m238 269 144-92v177l-144 95V269Z" fill="#79CFA8"/>
+    <path d="m120 199 143-88 119 66-144 92-118-70Z" fill="url(#mint)"/>
+    <path d="m188 159 119 69m-153-46 119 71m-97-105 119 70" stroke="#fff" stroke-opacity=".57" stroke-width="3"/>
+    <!-- Soft lavender ring sculpture -->
+    <path d="M394 111c53-35 131-15 158 37 29 57-2 113-57 132-61 21-125-8-135-60-8-41 10-84 34-109Z" fill="url(#lilac)"/>
+    <path d="M444 151c26-17 63-9 76 18 14 27-1 55-28 64-29 10-60-4-65-29-4-20 5-41 17-53Z" fill="#E9E2FF"/>
+    <path d="M412 100c31-19 74-12 98 9" stroke="white" stroke-opacity=".8" stroke-width="8" stroke-linecap="round"/>
+    <!-- Lime orb -->
+    <circle cx="528" cy="247" r="55" fill="url(#lime)"/>
+    <ellipse cx="511" cy="227" rx="17" ry="8" fill="white" opacity=".65" transform="rotate(-35 511 227)"/>
+    <!-- Pink stepped form -->
+    <path d="m121 467 124-78 128 72v113l-128 78-124-73V467Z" fill="url(#pink)"/>
+    <path d="m121 467 124 73 128-79-128-72-124 78Z" fill="#FFD4E6"/>
+    <path d="m245 540 128-79v113l-128 78V540Z" fill="#D94183"/>
+    <path d="m121 467 124 73v185l-124-73V467Z" fill="#F66DA4"/>
+    <path d="m159 462 124 73m-124-31 124 73m-124-31 124 73" stroke="white" stroke-opacity=".45" stroke-width="3"/>
+    <!-- Cobalt folded prism -->
+    <path d="m438 378 85-51 84 48v105l-85 51-84-50V378Z" fill="url(#blue)"/>
+    <path d="m438 378 84 50 85-53-84-48-85 51Z" fill="#AAB9FF"/>
+    <path d="m522 428 85-53v105l-85 51V428Z" fill="#233DB7"/>
+    <path d="m438 378 84 50v103l-84-50V378Z" fill="#5375FA"/>
+    <!-- Small floating cube -->
+    <path d="m326 340 43-27 44 25-44 27-43-25Z" fill="#FFE8A6"/>
+    <path d="m326 340 43 25v53l-43-26v-52Z" fill="#FFC85D"/>
+    <path d="m369 365 44-27v53l-44 27v-53Z" fill="#E9A738"/>
+  </g>
+  <!-- Signal pathway weaving through the objects -->
+  <path d="M84 344c57 0 67-40 117-40h62c34 0 45 30 79 30h48c44 0 48-67 96-67h53" stroke="#2849DF" stroke-width="8" stroke-linecap="round"/>
+  <path d="M112 626h82c40 0 44-49 88-49h55c35 0 42 31 81 31h102" stroke="#2849DF" stroke-width="8" stroke-linecap="round"/>
+  <circle cx="84" cy="344" r="14" fill="#FA5B9B" stroke="#FFF9F3" stroke-width="7"/>
+  <circle cx="539" cy="267" r="14" fill="#FA5B9B" stroke="#FFF9F3" stroke-width="7"/>
+  <circle cx="520" cy="608" r="14" fill="#FA5B9B" stroke="#FFF9F3" stroke-width="7"/>
+  <g fill="#2849DF">
+    <circle cx="603" cy="169" r="5"/><circle cx="621" cy="169" r="5"/><circle cx="639" cy="169" r="5"/>
+    <circle cx="89" cy="548" r="5"/><circle cx="107" cy="548" r="5"/><circle cx="125" cy="548" r="5"/>
+  </g>
+  <path d="M565 284c28 11 43 31 47 58" stroke="#FA5B9B" stroke-width="3" stroke-linecap="round" stroke-dasharray="2 9"/>
+</svg>
