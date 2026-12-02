@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import PlayfulAtmosphere from '@/components/PlayfulAtmosphere';
 import Link from 'next/link';
 import { Navigation, Footer } from '@/components/Shell';
 import { ArchitectureExplorer, EvaluationExplorer } from '@/components/ResearchExplorer';
@@ -10,7 +11,7 @@ export const metadata: Metadata = {
 
 export default function FinancialNLPPage() {
   return <>
-    <Navigation />
+    <PlayfulAtmosphere /><Navigation />
     <main id="main">
       <div className="container">
         <section className="case-hero" aria-labelledby="case-title">

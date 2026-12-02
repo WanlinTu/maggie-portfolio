@@ -1,4 +1,5 @@
 import { sitePath } from '@/lib/site-path';
+import PlayfulAtmosphere from '@/components/PlayfulAtmosphere';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ArrowUpRight, Download } from 'lucide-react';
@@ -12,7 +13,7 @@ export const metadata: Metadata = {
 };
 
 export default function MentalHealth() {
-  return <><Navigation /><main id="main" className="container">
+  return <><PlayfulAtmosphere /><Navigation /><main id="main" className="container">
     <header className="case-hero">
       <Link className="back-link" href="/#projects">Selected work</Link>
       <p className="section-index" style={{ display: 'block', marginTop: 36 }}>RESEARCH / LANGUAGE & COMMUNITY</p>

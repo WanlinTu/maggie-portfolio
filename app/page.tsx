@@ -1,20 +1,115 @@
+import Link from 'next/link';
+import Pond from '@/components/pond/Pond';
 import { sitePath } from '@/lib/site-path';
-import { ArrowDown, ArrowUpRight, Sparkles, Workflow, BrainCircuit, ChartNoAxesCombined } from 'lucide-react';
-import { Navigation, Footer } from '@/components/Shell';
-import Reveal from '@/components/Reveal';
-import JourneyTimeline from '@/components/JourneyTimeline';
-import ProjectShowcase from '@/components/ProjectShowcase';
+import styles from './home.module.css';
+
+const EMAIL = 'maggietu570@gmail.com';
+
+type Project = { name: string; tag: string; summary: string; href?: string; external?: boolean };
+
+const projects: Project[] = [
+  { name: 'ApplyMango', tag: 'solo · beta', summary: "Resume copilot that can't invent a qualification", href: 'https://applymango.com', external: true },
+  { name: 'NoHeat Nashville', tag: 'solo', summary: 'Class finder where every claim cites its source' },
+  { name: 'deal-lens', tag: 'solo · pre-alpha', summary: 'Deal-memo checker: models extract, Python does the math' },
+  { name: 'cPTSD vs anxiety language', tag: 'research', summary: 'Topic analysis of 84,197 Reddit user-years', href: '/projects/mental-health' },
+];
+
+const toolkit: [string, string[]][] = [
+  ['AI', ['OpenAI API', 'Anthropic API', 'structured outputs', 'LLM evals']],
+  ['Build', ['Python', 'TypeScript', 'Next.js', 'Pydantic']],
+  ['Data', ['PostgreSQL', 'Supabase', 'Azure Functions']],
+  ['Design', ['Figma', 'Chrome extensions']],
+];
+
+const experience = [
+  { place: 'Qian Logic', when: '2026 – Now', role: 'Founder · Nashville', what: 'Building ApplyMango end to end: Chrome extension, Python engine, evaluation and release process.' },
+  { place: 'FusionSite Services', when: '2025', role: 'Data Engineer Intern', what: 'Azure Functions pipelines into PostgreSQL, with Power BI reporting for operations.' },
+  { place: 'Protiviti', when: '2024', role: 'Risk Analyst Intern', what: 'Anti-money-laundering investigations and risk analytics.' },
+  { place: 'Vanderbilt University', when: '2026', role: 'MS, Data Science', what: 'Research assistant in the computational linguistics lab.' },
+];
+
+function ProjectCard({ project }: { project: Project }) {
+  const body = (
+    <>
+      <span className={styles.cardTop}>
+        <span className={styles.cardName}>{project.name}</span>
+        <span className={styles.mono}>{project.tag}</span>
+      </span>
+      <span className={styles.cardSummary}>{project.summary}</span>
+    </>
+  );
+  if (!project.href) return <div className={styles.card}>{body}</div>;
+  if (project.external) return <a className={styles.card} href={project.href} target="_blank" rel="noreferrer">{body}</a>;
+  return <Link className={styles.card} href={project.href}>{body}</Link>;
+}
 
 export default function Home() {
-  return <><Navigation/><main id="main">
-    <section className="hero container" aria-labelledby="hero-heading">
-      <Reveal className="hero-copy"><p className="eyebrow">AI · DATA · PRODUCT · POSSIBILITY</p><h1 id="hero-heading" className="hero-title">Hi, I’m<br/>Maggie<span className="hero-period">.</span></h1><p className="hero-description">Applied AI. A business perspective.<br/>A curiosity that connects the two.</p><p className="hero-support">I turn complex language and data into useful models, thoughtful products, and clearer decisions.</p><div className="hero-actions"><a className="button button-pink" href="#contact">Let’s connect <ArrowUpRight size={17}/></a><a className="button button-white" href="#projects">Explore my work <ArrowDown size={16}/></a></div></Reveal>
-      <div className="hero-art"><img src={sitePath('/maggie-tu-headshot.png')} alt="Maggie Tu, smiling in a professional portrait"/><span className="art-mark" aria-hidden="true"><Sparkles size={20}/></span></div>
-    </section>
-    <section id="about" className="section container"><div className="section-heading"><div><p className="section-index">01 / THE PERSON</p><h2 className="section-title">Curiosity, with direction.</h2></div><p className="section-intro">I’m drawn to the space where rigorous thinking meets meaningful outcomes—using AI and data to make complex decisions more understandable.</p></div><div className="about-grid"><Reveal className="about-story"><p>My work sits between technical depth and business context. I’ve explored financial language with LLMs, studied patterns in mental-health discourse, and connected operational data to the people who need it.</p><p>I care about the whole journey: framing the question, building the workflow, evaluating the result, and making it useful.</p></Reveal><Reveal className="north-star"><p className="eyebrow">A SIMPLE NORTH STAR</p><blockquote>“From technical ideas to real-world impact.”</blockquote><p>Thoughtful work. Useful outcomes. People at the center.</p></Reveal></div></section>
-    <section id="projects" className="section band"><div className="container"><div className="section-heading"><div><p className="section-index">02 / SELECTED WORK</p><h2 className="section-title">Ideas in motion.</h2></div><p className="section-intro">Research depth, engineering practice, and a clear business question. Three ways I bring them together.</p></div><ProjectShowcase/></div></section>
-    <section id="experience" className="section container"><div className="section-heading"><div><p className="section-index">03 / THE JOURNEY</p><h2 className="section-title">Perspective built across disciplines.</h2></div><p className="section-intro">A foundation in data and technology, paired with experience in financial risk, operations, and business analytics.</p></div><JourneyTimeline/></section>
-    <section id="skills" className="section band"><div className="container"><div className="section-heading"><div><p className="section-index">04 / CAPABILITIES</p><h2 className="section-title">Fluent in more than one language of work.</h2></div><p className="section-intro">Technical thinking matters most when it connects to an actual question, a useful outcome, and the people making the decision.</p></div><div className="skills-grid"><div className="skill-card"><BrainCircuit/><h3>AI & language</h3><p>Python · Hugging Face · Transformers<br/>LLM workflows · QLoRA · vLLM<br/>NLP · Topic modeling · Evaluation</p></div><div className="skill-card"><Workflow/><h3>Data & engineering</h3><p>SQL · PostgreSQL · MySQL<br/>Azure Functions · PySpark<br/>Databricks · Snowflake · Docker · Git</p></div><div className="skill-card"><ChartNoAxesCombined/><h3>Analytics & business</h3><p>Power BI · Tableau · R<br/>KPI design · Risk analysis<br/>Research communication · Business framing</p></div></div></div></section>
-    <section id="contact" className="contact-band"><div className="container contact-inner"><div className="contact-copy"><p className="eyebrow">05 / LET’S TALK</p><h2>The next good idea starts<br/>with a conversation.</h2><p>I’m interested in applied AI, data science, and AI product opportunities—especially where thoughtful technology can solve a meaningful problem.</p><p className="contact-note">Have something in mind? I’d love to hear about it.</p></div><div className="contact-actions"><a className="button button-pink" href="mailto:maggietu570@gmail.com">Send me a note <ArrowUpRight size={19}/></a><a className="contact-email" href="mailto:maggietu570@gmail.com">maggietu570@gmail.com</a><div className="contact-secondary"><a href="https://www.linkedin.com/in/maggie-tu" target="_blank" rel="noreferrer">Connect on LinkedIn ↗</a><a href={sitePath('/Maggie-Tu-Resume.pdf')} download>Download resume ↓</a></div></div></div></section>
-  </main><Footer/></>
+  return (
+    <div className={styles.page}>
+      <Pond />
+      <div className={styles.column}>
+        <header className={styles.header}>
+          <Link href="/" className={styles.name}>Maggie Tu</Link>
+          <nav aria-label="Main" className={styles.nav}>
+            <a href="#work">Work</a>
+            <a href="#toolkit">Toolkit</a>
+            <a href="#experience">Experience</a>
+            <a href={sitePath('/Maggie-Tu-Resume.pdf')} target="_blank" rel="noreferrer">Resume ↗</a>
+          </nav>
+        </header>
+
+        <main id="main" className={styles.main}>
+          <section className={styles.hero} aria-labelledby="hero-heading">
+            <p className={styles.role}>Applied AI engineer · Founder, Qian Logic</p>
+            <h1 id="hero-heading" className={styles.title}>Hi, I’m Maggie. I build AI systems that can’t make things up.</h1>
+            <p className={styles.lede}>Right now that’s ApplyMango, a resume copilot where every bullet cites its source.</p>
+          </section>
+
+          <section id="work" aria-labelledby="work-heading">
+            <h2 id="work-heading" className={styles.label}>Selected work</h2>
+            <div className={styles.cards}>
+              {projects.map((project) => <ProjectCard key={project.name} project={project} />)}
+            </div>
+          </section>
+
+          <section id="toolkit" aria-labelledby="toolkit-heading">
+            <h2 id="toolkit-heading" className={styles.label}>Toolkit</h2>
+            <dl className={styles.toolkit}>
+              {toolkit.map(([group, tools]) => (
+                <div key={group} className={styles.toolRow}>
+                  <dt>{group}</dt>
+                  <dd>{tools.map((tool) => <span key={tool} className={styles.chip}>{tool}</span>)}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+
+          <section id="experience" aria-labelledby="experience-heading">
+            <h2 id="experience-heading" className={styles.label}>Experience</h2>
+            <ol className={styles.timeline}>
+              {experience.map((item) => (
+                <li key={item.place} className={styles.stop}>
+                  <div className={styles.stopTop}>
+                    <span className={styles.place}>{item.place}</span>
+                    <span className={styles.mono}>{item.when}</span>
+                  </div>
+                  <span className={styles.stopRole}>{item.role}</span>
+                  <span className={styles.stopWhat}>{item.what}</span>
+                </li>
+              ))}
+            </ol>
+          </section>
+        </main>
+
+        <footer className={styles.footer}>
+          <span>© 2026 Maggie Tu</span>
+          <span className={styles.contact}>
+            <a href={`mailto:${EMAIL}`}>{EMAIL}</a>
+            <a href="https://github.com/WanlinTu" target="_blank" rel="noreferrer">GitHub</a>
+            <a href="https://www.linkedin.com/in/maggie-tu" target="_blank" rel="noreferrer">LinkedIn</a>
+          </span>
+        </footer>
+      </div>
+    </div>
+  );
 }
