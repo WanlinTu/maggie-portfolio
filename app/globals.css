@@ -397,18 +397,3 @@ button { color: inherit; }
 }
 
 .site-content { position: relative; z-index: 1; }
-
-/* The pointer is a small koi; its nose is the tip. Links and buttons get the
-   patched koi. The second declaration serves a sharper image on dense screens
-   and is skipped by browsers that don't understand it. */
-@media (hover: hover) and (pointer: fine) {
-  body {
-    cursor: url("./cursors/koi.png") 2 2, auto;
-    cursor: image-set(url("./cursors/koi.png") 1x, url("./cursors/koi@2x.png") 2x) 2 2, auto;
-  }
-  a, button, summary, [role="button"] {
-    cursor: url("./cursors/koi-link.png") 2 2, pointer !important;
-    cursor: image-set(url("./cursors/koi-link.png") 1x, url("./cursors/koi-link@2x.png") 2x) 2 2, pointer !important;
-  }
-  input, textarea, [contenteditable="true"] { cursor: text !important; }
-}
