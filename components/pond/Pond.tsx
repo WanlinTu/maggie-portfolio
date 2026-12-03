@@ -6,7 +6,8 @@ import styles from './Pond.module.css';
 
 /**
  * The pond behind the homepage: flat blue water, drifting lily pads (CSS),
- * and koi drawn on one canvas.
+ * koi drawn on one canvas beneath the pads, and a duck on a second canvas
+ * above them that paddles after the visitor's pointer.
  *
  * Each koi follows a closed loop given in fractions of the viewport, so the
  * pond works at any screen size. A fish is drawn as vertical slices of its
@@ -50,6 +51,7 @@ const PADS: Pad[] = [
   { lily: true, left: '3%', top: '82%', size: 130, turn: 330, shade: 0, seconds: 12, delay: -4 },
 ];
 
+const DUCK_SRC = '/pond/duck.png';
 const SHADOW = 'rgba(150, 196, 222, 0.9)';
 const SLICES = 18;
 const TAU = Math.PI * 2;
@@ -79,11 +81,14 @@ function silhouette(img: HTMLImageElement): HTMLCanvasElement {
 
 export default function Pond() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const duckRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
     const canvas = canvasRef.current;
     const ctx = canvas?.getContext('2d');
-    if (!canvas || !ctx) return;
+    const top = duckRef.current;
+    const sky = top?.getContext('2d');
+    if (!canvas || !ctx || !top || !sky) return;
 
     const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const art = new Map<string, { img: HTMLImageElement; shadow: HTMLCanvasElement }>();
@@ -95,6 +100,10 @@ export default function Pond() {
     let clock = 0;
     let stopped = false;
 
+    // The duck: where it is, where it is heading, and the point it swims to.
+    const duck = { x: 0, y: 0, heading: Math.PI, speed: 0, tx: 0, ty: 0, placed: false, lastPointer: -Infinity, sinceRing: 0 };
+    const wake: { x: number; y: number; age: number }[] = [];
+
     const resize = () => {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       width = window.innerWidth;
@@ -103,6 +112,15 @@ export default function Pond() {
       canvas.height = Math.round(height * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.imageSmoothingQuality = 'high';
+      top.width = canvas.width;
+      top.height = canvas.height;
+      sky.setTransform(dpr, 0, 0, dpr, 0, 0);
+      sky.imageSmoothingQuality = 'high';
+      if (!duck.placed) {
+        duck.x = duck.tx = width * 0.74;
+        duck.y = duck.ty = height * 0.3;
+        duck.placed = true;
+      }
       if (still) draw(0);
     };
 
@@ -165,6 +183,81 @@ export default function Pond() {
         drawFish(img, img.naturalWidth, img.naturalHeight, length, s.beat, effort, bend);
         ctx.restore();
       });
+
+      drawDuck(dt, base);
+    };
+
+    const drawDuck = (dt: number, base: number) => {
+      sky.clearRect(0, 0, width, height);
+      const loaded = art.get(DUCK_SRC);
+      if (!loaded) return;
+
+      // With no pointer for a while (or on a phone between taps), it idles on a slow loop.
+      if (clock - duck.lastPointer > 8) {
+        duck.tx = width * (0.5 + 0.3 * Math.cos(clock * 0.07));
+        duck.ty = height * (0.45 + 0.28 * Math.sin(clock * 0.09));
+      }
+
+      const dx = duck.tx - duck.x;
+      const dy = duck.ty - duck.y;
+      const away = Math.hypot(dx, dy);
+      const rest = 54; // it stops beside the pointer, not under it
+
+      // Paddle toward the target: turn gradually, speed up when far, coast to a stop when close.
+      const wanted = away > rest ? Math.min(150, (away - rest) * 1.4 + 26) : 0;
+      duck.speed += (wanted - duck.speed) * Math.min(1, dt * 2.4);
+      if (away > rest) {
+        let turn = Math.atan2(dy, dx) - duck.heading;
+        while (turn > Math.PI) turn -= TAU;
+        while (turn < -Math.PI) turn += TAU;
+        const most = 2.8 * dt;
+        duck.heading += Math.max(-most, Math.min(most, turn));
+      }
+      duck.x += Math.cos(duck.heading) * duck.speed * dt;
+      duck.y += Math.sin(duck.heading) * duck.speed * dt;
+
+      // Leave small rings behind while moving.
+      duck.sinceRing += dt;
+      if (duck.speed > 22 && duck.sinceRing > 0.3) {
+        duck.sinceRing = 0;
+        wake.push({ x: duck.x - Math.cos(duck.heading) * 18, y: duck.y - Math.sin(duck.heading) * 18, age: 0 });
+      }
+      for (let i = wake.length - 1; i >= 0; i--) {
+        const ring = wake[i];
+        ring.age += dt;
+        const life = ring.age / 1.5;
+        if (life >= 1) { wake.splice(i, 1); continue; }
+        sky.beginPath();
+        sky.arc(ring.x, ring.y, 6 + ring.age * 24, 0, TAU);
+        sky.strokeStyle = `rgba(255, 255, 255, ${0.8 * (1 - life)})`;
+        sky.lineWidth = 1.6;
+        sky.stroke();
+      }
+
+      const { img, shadow } = loaded;
+      const long = base * 0.5;
+      const tall = long * (img.naturalHeight / img.naturalWidth);
+      const effort = Math.min(1, duck.speed / 150);
+      const waddle = 0.09 * effort * Math.sin(clock * 9);
+      const bob = Math.sin(clock * 1.7) * 1.5;
+
+      sky.save();
+      sky.translate(duck.x + 5, duck.y + 7 + bob);
+      sky.rotate(duck.heading + waddle);
+      sky.drawImage(shadow, -long / 2, -tall / 2, long, tall);
+      sky.restore();
+
+      sky.save();
+      sky.translate(duck.x, duck.y + bob);
+      sky.rotate(duck.heading + waddle);
+      sky.drawImage(img, -long / 2, -tall / 2, long, tall);
+      sky.restore();
+    };
+
+    const onPointer = (event: PointerEvent) => {
+      duck.tx = event.clientX;
+      duck.ty = event.clientY;
+      duck.lastPointer = clock;
     };
 
     const tick = (now: number) => {
@@ -187,7 +280,7 @@ export default function Pond() {
       else start();
     };
 
-    for (const src of new Set(KOI.map((k) => k.src))) {
+    for (const src of new Set([...KOI.map((k) => k.src), DUCK_SRC])) {
       const img = new Image();
       img.onload = () => {
         art.set(src, { img, shadow: silhouette(img) });
@@ -199,17 +292,24 @@ export default function Pond() {
     resize();
     start();
     window.addEventListener('resize', resize);
+    if (!still) {
+      window.addEventListener('pointermove', onPointer, { passive: true });
+      window.addEventListener('pointerdown', onPointer, { passive: true });
+    }
     document.addEventListener('visibilitychange', onVisibility);
 
     return () => {
       stopped = true;
       cancelAnimationFrame(frame);
       window.removeEventListener('resize', resize);
+      window.removeEventListener('pointermove', onPointer);
+      window.removeEventListener('pointerdown', onPointer);
       document.removeEventListener('visibilitychange', onVisibility);
     };
   }, []);
 
   return (
+    <>
     <div className={styles.pond} aria-hidden="true">
       <canvas ref={canvasRef} className={styles.koi} />
       {PADS.map((pad, i) => (
@@ -228,5 +328,8 @@ export default function Pond() {
         </div>
       ))}
     </div>
+    {/* The duck floats above the page content so it is never hidden behind a card. */}
+    <canvas ref={duckRef} className={styles.duck} aria-hidden="true" />
+    </>
   );
 }
