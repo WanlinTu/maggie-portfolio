@@ -8,11 +8,17 @@ import styles from './Pond.module.css';
  * The pond behind the homepage: flat blue water, drifting lily pads (CSS),
  * and koi drawn on one canvas.
  *
- * Each koi follows a closed loop given in fractions of the viewport, so the
- * pond works at any screen size. A fish is drawn as vertical slices of its
- * painting; shifting each slice sideways bends the body. Two things move the
- * slices: a wave that travels head to tail (the swimming stroke) and the
- * curve of the path behind the fish (so it bends into turns).
+ * Each koi steers toward a point that runs ahead of it on a closed loop (given
+ * in fractions of the viewport, so the pond works at any screen size). A click
+ * on open water drops food; nearby koi steer to the pellets instead, eat them,
+ * then turn back to their loops. A fish only ever moves the way it faces.
+ *
+ * A fish is drawn as thin strips of its painting. Each strip is skewed so its
+ * edges meet its neighbours', which bends the body without visible steps. Two
+ * things bend it: a wave that travels head to tail (the swimming stroke) and
+ * the curve of the turn the fish is making.
+ *
+ * Moving the mouse leaves small rings on the water.
  */
 
 type Koi = {
@@ -51,15 +57,28 @@ const PADS: Pad[] = [
 ];
 
 const SHADOW = 'rgba(150, 196, 222, 0.9)';
-const SLICES = 18;
+const RING = '255, 255, 255';
+const PELLET = '#B9763C';
+const SLICES = 44;
 const TAU = Math.PI * 2;
 
-/** Where a fish is on its loop at angle `a`, in CSS pixels. */
+type Pellet = { x: number; y: number; lands: number; born: number };
+type Ring = { x: number; y: number; born: number; reach: number; life: number };
+
+/** Where the loop of fish `k` is at angle `a`, in CSS pixels. */
 function pointOn(k: Koi, a: number, w: number, h: number): [number, number] {
   return [
     w * (k.cx + k.rx * Math.cos(a) + 0.03 * Math.cos(3 * a + k.phase)),
     h * (k.cy + k.ry * Math.sin(a) + 0.03 * Math.sin(2 * a + k.phase)),
   ];
+}
+
+/** The smallest signed turn from heading `from` to heading `to`. */
+function turnBetween(from: number, to: number): number {
+  let d = to - from;
+  while (d > Math.PI) d -= TAU;
+  while (d < -Math.PI) d += TAU;
+  return d;
 }
 
 /** A flat, single-colour copy of a painting, used as the fish's shadow. */
@@ -88,13 +107,20 @@ export default function Pond({ koi = true }: { koi?: boolean }) {
 
     const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const art = new Map<string, { img: HTMLImageElement; shadow: HTMLCanvasElement }>();
-    const swim = KOI.map((k) => ({ angle: k.phase, beat: k.phase * 3 }));
+    const swim = KOI.map((k) => ({ x: 0, y: 0, heading: 0, speed: 0, bend: 0, effort: 0, angle: k.phase, beat: k.phase * 3 }));
+    let pellets: Pellet[] = [];
+    let rings: Ring[] = [];
+    let placed = false;
     let width = 0;
     let height = 0;
     let frame = 0;
     let last = 0;
     let clock = 0;
     let stopped = false;
+    let trailX = -1;
+    let trailY = -1;
+
+    const fishLength = (k: Koi) => Math.max(96, Math.min(170, Math.min(width, height) * 0.2)) * k.scale;
 
     const resize = () => {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -103,69 +129,168 @@ export default function Pond({ koi = true }: { koi?: boolean }) {
       canvas.width = Math.round(width * dpr);
       canvas.height = Math.round(height * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = 'high';
+      if (!placed || still) {
+        KOI.forEach((k, i) => {
+          const [x, y] = pointOn(k, swim[i].angle, width, height);
+          const [ax, ay] = pointOn(k, swim[i].angle + k.dir * 0.012, width, height);
+          Object.assign(swim[i], { x, y, heading: Math.atan2(ay - y, ax - x) });
+        });
+        placed = true;
+      }
       if (still) draw(0);
+    };
+
+    /** Sideways shift of the body at `fromHead` (0 = nose, 1 = tail tip). */
+    const shiftAt = (fromHead: number, length: number, beat: number, effort: number, bend: number) => {
+      const reach = fromHead * length;
+      const sway = length * 0.055 * (0.35 + 0.65 * effort) * (0.04 + 0.96 * fromHead ** 1.9);
+      const stroke = sway * Math.sin(beat - TAU * 0.85 * fromHead);
+      const turn = Math.max(-length * 0.22, Math.min(length * 0.22, (bend * reach * reach) / 2));
+      return stroke + turn;
     };
 
     const drawFish = (source: CanvasImageSource, sw: number, sh: number, length: number, beat: number, effort: number, bend: number) => {
       const tall = length * (sh / sw);
       const step = length / SLICES;
       const cut = sw / SLICES;
+      const lap = 1; // strips overlap by a pixel of the painting so no seam shows
+      let from = shiftAt(1, length, beat, effort, bend);
       for (let i = 0; i < SLICES; i++) {
-        const fromHead = 1 - (i + 0.5) / SLICES; // 0 at the nose, 1 at the tail tip
-        const reach = fromHead * length;
-        const sway = length * 0.055 * (0.35 + 0.65 * effort) * (0.04 + 0.96 * fromHead ** 1.9);
-        const stroke = sway * Math.sin(beat - TAU * 0.85 * fromHead);
-        const turn = Math.max(-length * 0.22, Math.min(length * 0.22, (bend * reach * reach) / 2));
-        ctx.drawImage(source, i * cut, 0, cut, sh, -length / 2 + i * step, -tall / 2 + stroke + turn, step + 0.6, tall);
+        const to = shiftAt(1 - (i + 1) / SLICES, length, beat, effort, bend);
+        const wide = Math.min(cut + lap, sw - i * cut);
+        ctx.save();
+        // Skew the strip so its left edge sits at `from` and its right edge at `to`.
+        ctx.transform(1, (to - from) / step, 0, 1, -length / 2 + i * step, -tall / 2 + from);
+        ctx.drawImage(source, i * cut, 0, wide, sh, 0, 0, (wide / cut) * step, tall);
+        ctx.restore();
+        from = to;
       }
+    };
+
+    const ring = (x: number, y: number, reach: number, life: number, wait = 0) => {
+      if (rings.length < 48) rings.push({ x, y, born: clock + wait, reach, life });
+    };
+
+    const move = (k: Koi, s: (typeof swim)[number], dt: number) => {
+      const length = fishLength(k);
+      const loopLength = TAU * Math.sqrt(((k.rx * width) ** 2 + (k.ry * height) ** 2) / 2);
+      const cruise = loopLength / k.lap;
+
+      // Food within reach wins over the loop.
+      const noseX = s.x + Math.cos(s.heading) * length * 0.46;
+      const noseY = s.y + Math.sin(s.heading) * length * 0.46;
+      let food: Pellet | null = null;
+      let foodAway = Math.max(width, height) * 0.55;
+      for (const p of pellets) {
+        if (clock < p.lands) continue;
+        const away = Math.hypot(p.x - noseX, p.y - noseY);
+        if (away < foodAway) { food = p; foodAway = away; }
+      }
+
+      let aimX: number;
+      let aimY: number;
+      let wantSpeed: number;
+      let wantEffort: number;
+      let maxTurn: number;
+
+      if (food) {
+        if (foodAway < 9) {
+          pellets = pellets.filter((p) => p !== food);
+          ring(food.x, food.y, 20, 0.9);
+        }
+        aimX = food.x; aimY = food.y;
+        wantSpeed = Math.max(16, Math.min(150 * (0.75 + 0.3 * k.scale), foodAway * 1.3));
+        wantEffort = Math.min(1, 0.35 + foodAway / 260);
+        maxTurn = 3.2;
+        // Steer by the mouth, so the fish lines its nose up with the pellet.
+        const want = Math.atan2(aimY - noseY, aimX - noseX);
+        const turn = Math.max(-maxTurn, Math.min(maxTurn, turnBetween(s.heading, want) * 3.5));
+        s.heading += turn * dt;
+        s.bend += (turn / Math.max(s.speed, 30) - s.bend) * Math.min(1, dt * 4);
+      } else {
+        // Keep a point on the loop just ahead of the fish and swim at it.
+        const ahead = length * 0.9;
+        let [tx, ty] = pointOn(k, s.angle, width, height);
+        for (let n = 0; n < 400 && Math.hypot(tx - s.x, ty - s.y) < ahead; n++) {
+          s.angle += k.dir * 0.008;
+          [tx, ty] = pointOn(k, s.angle, width, height);
+        }
+        aimX = tx; aimY = ty;
+        const astray = Math.hypot(tx - s.x, ty - s.y) > ahead * 2.5; // coming back from a feed
+        const pulse = 0.5 + 0.5 * Math.sin(clock * 0.33 + k.phase); // burst and glide
+        wantEffort = astray ? 0.6 : pulse * pulse;
+        wantSpeed = cruise * (astray ? 2.4 : 0.45 + 1.1 * wantEffort);
+        maxTurn = 1.5;
+        const want = Math.atan2(aimY - s.y, aimX - s.x);
+        const turn = Math.max(-maxTurn, Math.min(maxTurn, turnBetween(s.heading, want) * 1.8));
+        s.heading += turn * dt;
+        s.bend += (turn / Math.max(s.speed, 30) - s.bend) * Math.min(1, dt * 2.5);
+      }
+
+      s.speed += (wantSpeed - s.speed) * Math.min(1, dt * 1.6);
+      s.effort += (wantEffort - s.effort) * Math.min(1, dt * 2);
+      s.x += Math.cos(s.heading) * s.speed * dt;
+      s.y += Math.sin(s.heading) * s.speed * dt;
+      s.beat += (dt * (5.2 + 6.5 * s.effort)) / (0.7 + 0.5 * k.scale);
     };
 
     const draw = (dt: number) => {
       ctx.clearRect(0, 0, width, height);
       clock += dt;
-      const base = Math.max(96, Math.min(170, Math.min(width, height) * 0.2));
 
       KOI.forEach((k, i) => {
         const loaded = art.get(k.src);
         if (!loaded) return;
         const s = swim[i];
+        if (dt > 0) move(k, s, dt);
 
-        // Burst and glide: speed rises and falls on a slow rhythm.
-        const pulse = 0.5 + 0.5 * Math.sin(clock * 0.33 + k.phase);
-        const effort = pulse * pulse;
-        s.angle += k.dir * (TAU / k.lap) * (0.45 + 1.1 * effort) * dt;
-        s.beat += dt * (5.2 + 6.5 * effort) / (0.7 + 0.5 * k.scale);
-
-        const [x, y] = pointOn(k, s.angle, width, height);
-        const [ax, ay] = pointOn(k, s.angle + k.dir * 0.012, width, height);
-        const [bx, by] = pointOn(k, s.angle - k.dir * 0.12, width, height);
-        const [cx2, cy2] = pointOn(k, s.angle - k.dir * 0.132, width, height);
-        const heading = Math.atan2(ay - y, ax - x);
-        const before = Math.atan2(by - cy2, bx - cx2);
-
-        // How sharply the path behind the fish curves (1 / px, signed).
-        let swing = heading - before;
-        while (swing > Math.PI) swing -= TAU;
-        while (swing < -Math.PI) swing += TAU;
-        const travelled = Math.hypot(x - bx, y - by) || 1;
-        const bend = swing / travelled;
-
-        const length = base * k.scale;
+        const length = fishLength(k);
         const { img, shadow } = loaded;
 
         ctx.save();
-        ctx.translate(x + length * 0.07, y + length * 0.1);
-        ctx.rotate(heading);
-        drawFish(shadow, img.naturalWidth, img.naturalHeight, length, s.beat, effort, bend);
+        ctx.translate(s.x + length * 0.07, s.y + length * 0.1);
+        ctx.rotate(s.heading);
+        drawFish(shadow, img.naturalWidth, img.naturalHeight, length, s.beat, s.effort, s.bend);
         ctx.restore();
 
         ctx.save();
-        ctx.translate(x, y);
-        ctx.rotate(heading);
-        drawFish(img, img.naturalWidth, img.naturalHeight, length, s.beat, effort, bend);
+        ctx.translate(s.x, s.y);
+        ctx.rotate(s.heading);
+        drawFish(img, img.naturalWidth, img.naturalHeight, length, s.beat, s.effort, s.bend);
         ctx.restore();
       });
+
+      // Food floats on the surface, above the fish. Uneaten pellets fade after a while.
+      pellets = pellets.filter((p) => clock - p.born < 30);
+      for (const p of pellets) {
+        const age = clock - p.lands;
+        if (age < 0) continue;
+        const grow = Math.min(1, age / 0.18);
+        ctx.globalAlpha = Math.min(1, (30 - (clock - p.born)) / 2);
+        ctx.fillStyle = SHADOW;
+        ctx.beginPath();
+        ctx.arc(p.x + 2, p.y + 3, 3.4 * grow, 0, TAU);
+        ctx.fill();
+        ctx.fillStyle = PELLET;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 3.4 * grow, 0, TAU);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+
+      rings = rings.filter((r) => clock - r.born < r.life);
+      ctx.lineWidth = 1.6;
+      for (const r of rings) {
+        const p = (clock - r.born) / r.life;
+        if (p < 0) continue;
+        const out = 1 - (1 - p) ** 2;
+        ctx.strokeStyle = `rgba(${RING}, ${0.7 * (1 - p)})`;
+        ctx.beginPath();
+        ctx.arc(r.x, r.y, 3 + (r.reach - 3) * out, 0, TAU);
+        ctx.stroke();
+      }
     };
 
     const tick = (now: number) => {
@@ -188,6 +313,31 @@ export default function Pond({ koi = true }: { koi?: boolean }) {
       else start();
     };
 
+    /** A click on open water (not on a link, button or selected text) drops food. */
+    const onClick = (e: MouseEvent) => {
+      if (e.button !== 0 || !(e.target instanceof Element)) return;
+      if (e.target.closest('a, button, input, textarea, select, summary, label, [role="button"]')) return;
+      if (window.getSelection()?.isCollapsed === false) return;
+      ring(e.clientX, e.clientY, 44, 1.5);
+      ring(e.clientX, e.clientY, 30, 1.5, 0.22);
+      const count = 4;
+      if (pellets.length > 24) pellets = pellets.slice(count);
+      for (let n = 0; n < count; n++) {
+        const a = Math.random() * TAU;
+        const d = 6 + Math.random() * 18;
+        pellets.push({ x: e.clientX + Math.cos(a) * d, y: e.clientY + Math.sin(a) * d, lands: clock + n * 0.09, born: clock });
+      }
+    };
+
+    /** The mouse leaves a ring every so often as it crosses the water. */
+    const onPointerMove = (e: PointerEvent) => {
+      if (e.pointerType !== 'mouse') return;
+      if (trailX >= 0 && Math.hypot(e.clientX - trailX, e.clientY - trailY) < 54) return;
+      trailX = e.clientX;
+      trailY = e.clientY;
+      ring(e.clientX, e.clientY, 24, 1.3);
+    };
+
     for (const src of new Set(KOI.map((k) => k.src))) {
       const img = new Image();
       img.onload = () => {
@@ -201,12 +351,18 @@ export default function Pond({ koi = true }: { koi?: boolean }) {
     start();
     window.addEventListener('resize', resize);
     document.addEventListener('visibilitychange', onVisibility);
+    if (!still) {
+      window.addEventListener('click', onClick);
+      window.addEventListener('pointermove', onPointerMove, { passive: true });
+    }
 
     return () => {
       stopped = true;
       cancelAnimationFrame(frame);
       window.removeEventListener('resize', resize);
       document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('click', onClick);
+      window.removeEventListener('pointermove', onPointerMove);
     };
   }, [koi]);
 
