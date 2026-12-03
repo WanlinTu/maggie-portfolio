@@ -8,9 +8,9 @@ const EMAIL = 'maggietu570@gmail.com';
 type Project = { name: string; tag: string; summary: string; href?: string; external?: boolean };
 
 const projects: Project[] = [
-  { name: 'ApplyMango', tag: 'solo · beta', summary: "Resume copilot that can't invent a qualification", href: 'https://applymango.com', external: true },
-  { name: 'NoHeat Nashville', tag: 'solo', summary: 'Class finder where every claim cites its source' },
-  { name: 'deal-lens', tag: 'solo · pre-alpha', summary: 'Deal-memo checker: models extract, Python does the math' },
+  { name: 'ApplyMango', tag: 'solo · beta', summary: "Resume copilot that can't invent a qualification", href: '/projects/applymango' },
+  { name: 'NoHeat Nashville', tag: 'solo', summary: 'Class finder where every claim cites its source', href: '/projects/noheat' },
+  { name: 'deal-lens', tag: 'solo · pre-alpha', summary: 'Deal-memo checker: models extract, Python does the math', href: '/projects/deal-lens' },
   { name: 'cPTSD vs anxiety language', tag: 'research', summary: 'Topic analysis of 84,197 Reddit user-years', href: '/projects/mental-health' },
 ];
 

@@ -77,10 +77,11 @@ function silhouette(img: HTMLImageElement): HTMLCanvasElement {
   return c;
 }
 
-export default function Pond() {
+export default function Pond({ koi = true }: { koi?: boolean }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
+    if (!koi) return; // project pages keep the water and lily pads, without fish
     const canvas = canvasRef.current;
     const ctx = canvas?.getContext('2d');
     if (!canvas || !ctx) return;
@@ -207,11 +208,11 @@ export default function Pond() {
       window.removeEventListener('resize', resize);
       document.removeEventListener('visibilitychange', onVisibility);
     };
-  }, []);
+  }, [koi]);
 
   return (
     <div className={styles.pond} aria-hidden="true">
-      <canvas ref={canvasRef} className={styles.koi} />
+      {koi ? <canvas ref={canvasRef} className={styles.koi} /> : null}
       {PADS.map((pad, i) => (
         <div
           key={i}
