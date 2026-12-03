@@ -12,12 +12,11 @@ import styles from './Pond.module.css';
  * in fractions of the viewport, so the pond works at any screen size). A click
  * on open water drops one pellet; after a moment the nearest free koi notices,
  * swims over unhurried, eats it, idles, and turns back to its loop. A fish only
- * ever moves the way it faces, and can't turn tighter than its body allows.
+ * ever moves the way it faces, and turns in arcs no tighter than its body allows, so it never pivots on the spot.
  *
- * A fish is drawn as thin strips of its painting. Each strip is skewed so its
- * edges meet its neighbours', which bends the body without visible steps. Two
- * things bend it: a wave that travels head to tail (the swimming stroke) and
- * the curve of the turn the fish is making.
+ * A fish is drawn as thin strips of its painting laid along a curved spine.
+ * The spine is an arc matching the turn the fish is making, so the body lies
+ * along the path it swims, plus a wave that travels head to tail (the stroke).
  *
  * Moving the mouse leaves small rings on the water.
  */
@@ -62,6 +61,10 @@ const RING = '255, 255, 255';
 const PELLET = '#B9763C';
 const SLICES = 44;
 const TAU = Math.PI * 2;
+/** How far the nose sits behind the right edge of a painting, as a share of its width. */
+const NOSE = 0.14;
+/** Tightest turning circle, in painting lengths. */
+const TIGHTEST = 0.62;
 
 /** `taker` is the index of the one fish that has noticed this pellet, once one has. */
 type Pellet = { x: number; y: number; lands: number; born: number; taker: number | null };
@@ -109,7 +112,7 @@ export default function Pond({ koi = true }: { koi?: boolean }) {
 
     const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const art = new Map<string, { img: HTMLImageElement; shadow: HTMLCanvasElement }>();
-    const swim = KOI.map((k) => ({ x: 0, y: 0, heading: 0, speed: 0, bend: 0, effort: 0.3, rest: 0, angle: k.phase, beat: k.phase * 3 }));
+    const swim = KOI.map((k) => ({ x: 0, y: 0, heading: 0, speed: 0, turn: 0, effort: 0.3, rest: 0, angle: k.phase, beat: k.phase * 3 }));
     let pellets: Pellet[] = [];
     let rings: Ring[] = [];
     let placed = false;
@@ -144,30 +147,41 @@ export default function Pond({ koi = true }: { koi?: boolean }) {
       if (still) draw(0);
     };
 
-    /** Sideways shift of the body at `fromHead` (0 = nose, 1 = tail tip). */
-    const shiftAt = (fromHead: number, length: number, beat: number, effort: number, bend: number) => {
-      const reach = fromHead * length;
-      const sway = length * 0.05 * (0.3 + 0.7 * effort) * (0.04 + 0.96 * fromHead ** 1.9);
-      const stroke = sway * Math.sin(beat - TAU * 0.85 * fromHead);
-      const turn = Math.max(-length * 0.16, Math.min(length * 0.16, (bend * reach * reach) / 2));
-      return stroke + turn;
-    };
-
-    const drawFish = (source: CanvasImageSource, sw: number, sh: number, length: number, beat: number, effort: number, bend: number) => {
+    /**
+     * Draws a painting along the fish's spine. The canvas origin is the nose and
+     * +x is the way the fish faces. `curve` is the turn it is making (1 / px).
+     */
+    const drawFish = (source: CanvasImageSource, sw: number, sh: number, length: number, beat: number, effort: number, curve: number) => {
       const tall = length * (sh / sw);
       const step = length / SLICES;
       const cut = sw / SLICES;
-      const lap = 1; // strips overlap by a pixel of the painting so no seam shows
-      let from = shiftAt(1, length, beat, effort, bend);
+      const lap = (1.6 / step) * cut; // strips overlap so no gap opens on the outside of a bend
+
+      /** A point on the spine, `u` of the way from the painting's right edge to its left. */
+      const spine = (u: number): [number, number] => {
+        const r = (u - NOSE) * length; // distance behind the nose
+        const sway = length * 0.05 * (0.3 + 0.7 * effort) * (0.04 + 0.96 * u ** 1.9);
+        const stroke = sway * Math.sin(beat - TAU * 0.85 * u);
+        if (r <= 0) return [-r, stroke];
+        const a = curve * r;
+        const px = Math.abs(a) < 1e-3 ? -r : -Math.sin(a) / curve;
+        const py = Math.abs(a) < 1e-3 ? (curve * r * r) / 2 : (1 - Math.cos(a)) / curve;
+        return [px + Math.sin(a) * stroke, py + Math.cos(a) * stroke];
+      };
+
+      let [fx, fy] = spine(1);
       for (let i = 0; i < SLICES; i++) {
-        const to = shiftAt(1 - (i + 1) / SLICES, length, beat, effort, bend);
+        const [tx, ty] = spine(1 - (i + 1) / SLICES);
+        const along = Math.hypot(tx - fx, ty - fy) || step;
+        const cos = (tx - fx) / along;
+        const sin = (ty - fy) / along;
         const wide = Math.min(cut + lap, sw - i * cut);
         ctx.save();
-        // Skew the strip so its left edge sits at `from` and its right edge at `to`.
-        ctx.transform(1, (to - from) / step, 0, 1, -length / 2 + i * step, -tall / 2 + from);
-        ctx.drawImage(source, i * cut, 0, wide, sh, 0, 0, (wide / cut) * step, tall);
+        ctx.transform(cos, sin, -sin, cos, fx, fy);
+        ctx.drawImage(source, i * cut, 0, wide, sh, 0, -tall / 2, (wide / cut) * along, tall);
         ctx.restore();
-        from = to;
+        fx = tx;
+        fy = ty;
       }
     };
 
@@ -180,29 +194,38 @@ export default function Pond({ koi = true }: { koi?: boolean }) {
       const loopLength = TAU * Math.sqrt(((k.rx * width) ** 2 + (k.ry * height) ** 2) / 2);
       const cruise = loopLength / k.lap;
       const top = Math.min(62, cruise * 2.6); // an easy swim, never a dash
-
-      const noseX = s.x + Math.cos(s.heading) * length * 0.46;
-      const noseY = s.y + Math.sin(s.heading) * length * 0.46;
+      const tightest = length * TIGHTEST;
       const food = pellets.find((p) => p.taker === i) ?? null;
 
-      let aimX: number;
-      let aimY: number;
-      let fromX = s.x;
-      let fromY = s.y;
+      // (s.x, s.y) is the nose. `steer` is the turn rate the fish would like.
+      let steer = 0;
       let wantSpeed: number;
 
       if (food) {
-        const away = Math.hypot(food.x - noseX, food.y - noseY);
-        if (away < 8) {
+        const away = Math.hypot(food.x - s.x, food.y - s.y);
+        const off = turnBetween(s.heading, Math.atan2(food.y - s.y, food.x - s.x));
+        if (away < 16 && Math.abs(off) < 1.2) {
+          // Close enough to suck the pellet in.
+          const pull = Math.min(1, (dt * 46) / Math.max(away, 0.01));
+          food.x += (s.x - food.x) * pull;
+          food.y += (s.y - food.y) * pull;
+        }
+        if (away < 4.5) {
           pellets = pellets.filter((p) => p !== food);
           ring(food.x, food.y, 18, 1.0);
-          s.rest = clock + 1.6; // mouth the food before moving on
+          s.rest = clock + 2.2; // glide on while it mouths the food
         }
-        aimX = food.x; aimY = food.y;
-        fromX = noseX; fromY = noseY; // line the mouth up, not the middle of the body
-        // Ease off on the way in; slow right down if the pellet is off to one side.
-        const offLine = Math.abs(turnBetween(s.heading, Math.atan2(aimY - noseY, aimX - noseX)));
-        wantSpeed = Math.max(10, Math.min(top, away * 0.55)) * (offLine > 1 ? 0.45 : 1);
+        // If the pellet is inside the tightest circle the fish can swim on that
+        // side, turning toward it would only orbit it: carry straight on until
+        // there is room to come round.
+        const side = off >= 0 ? 1 : -1;
+        const hubX = s.x - Math.sin(s.heading) * tightest * side;
+        const hubY = s.y + Math.cos(s.heading) * tightest * side;
+        const boxedOut = Math.hypot(food.x - hubX, food.y - hubY) < tightest * 0.96;
+        steer = boxedOut ? 0 : off * 1.6;
+        wantSpeed = Math.max(Math.min(cruise, 16), Math.min(top, away * 0.5));
+      } else if (clock < s.rest) {
+        wantSpeed = cruise * 0.55; // just ate: drift straight ahead for a moment
       } else {
         // Keep a point on the loop just ahead of the fish and swim at it.
         const ahead = length * 0.9;
@@ -211,17 +234,17 @@ export default function Pond({ koi = true }: { koi?: boolean }) {
           s.angle += k.dir * 0.008;
           [tx, ty] = pointOn(k, s.angle, width, height);
         }
-        aimX = tx; aimY = ty;
         const pulse = 0.5 + 0.5 * Math.sin(clock * 0.33 + k.phase); // burst and glide
-        wantSpeed = clock < s.rest ? cruise * 0.35 : cruise * (0.45 + 1.1 * pulse * pulse);
+        wantSpeed = cruise * (0.45 + 1.1 * pulse * pulse);
+        steer = turnBetween(s.heading, Math.atan2(ty - s.y, tx - s.x)) * 1.2;
       }
 
-      // Turn toward the aim, but no tighter than a circle about 0.6 body lengths across.
-      const maxTurn = Math.max(0.45, Math.min(1.3, s.speed / (length * 0.3)));
-      const want = Math.atan2(aimY - fromY, aimX - fromX);
-      const turn = Math.max(-maxTurn, Math.min(maxTurn, turnBetween(s.heading, want) * 1.4));
-      s.heading += turn * dt;
-      s.bend += (turn / Math.max(s.speed, 24) - s.bend) * Math.min(1, dt * 1.8);
+      // A fish turns by swimming an arc, so the turn rate is tied to its speed,
+      // and it eases into and out of a turn instead of snapping.
+      const maxTurn = s.speed / tightest;
+      steer = Math.max(-maxTurn, Math.min(maxTurn, steer));
+      s.turn += (steer - s.turn) * Math.min(1, dt * 2.2);
+      s.heading += s.turn * dt;
 
       // The tail works when the fish is speeding up and nearly rests while it glides.
       const push = Math.max(0, wantSpeed - s.speed) / top;
@@ -233,7 +256,7 @@ export default function Pond({ koi = true }: { koi?: boolean }) {
       s.beat += (dt * (3.2 + 5.5 * s.effort)) / (0.7 + 0.5 * k.scale);
     };
 
-    /** Each floating pellet is noticed, after a moment, by the nearest fish that is free. */
+    /** Each floating pellet is noticed, after a moment, by the free fish best placed to reach it. */
     const notice = () => {
       for (const p of pellets) {
         if (p.taker !== null || clock < p.lands + 0.9) continue;
@@ -241,7 +264,9 @@ export default function Pond({ koi = true }: { koi?: boolean }) {
         let bestAway = Infinity;
         swim.forEach((s, i) => {
           if (pellets.some((q) => q.taker === i)) return;
-          const away = Math.hypot(p.x - s.x, p.y - s.y);
+          // Nearest by swimming distance: a fish facing away has to come round first.
+          const off = Math.abs(turnBetween(s.heading, Math.atan2(p.y - s.y, p.x - s.x)));
+          const away = Math.hypot(p.x - s.x, p.y - s.y) + off * fishLength(KOI[i]) * TIGHTEST * 1.6;
           if (away < bestAway) { best = i; bestAway = away; }
         });
         if (best >= 0) p.taker = best;
@@ -261,17 +286,19 @@ export default function Pond({ koi = true }: { koi?: boolean }) {
 
         const length = fishLength(k);
         const { img, shadow } = loaded;
+        const limit = 1 / (length * TIGHTEST);
+        const curve = Math.max(-limit, Math.min(limit, s.turn / Math.max(s.speed, 6)));
 
         ctx.save();
         ctx.translate(s.x + length * 0.07, s.y + length * 0.1);
         ctx.rotate(s.heading);
-        drawFish(shadow, img.naturalWidth, img.naturalHeight, length, s.beat, s.effort, s.bend);
+        drawFish(shadow, img.naturalWidth, img.naturalHeight, length, s.beat, s.effort, curve);
         ctx.restore();
 
         ctx.save();
         ctx.translate(s.x, s.y);
         ctx.rotate(s.heading);
-        drawFish(img, img.naturalWidth, img.naturalHeight, length, s.beat, s.effort, s.bend);
+        drawFish(img, img.naturalWidth, img.naturalHeight, length, s.beat, s.effort, curve);
         ctx.restore();
       });
 
