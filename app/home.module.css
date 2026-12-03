@@ -52,6 +52,8 @@
   transition: border-color 0.2s ease, transform 0.2s ease;
 }
 a.card:hover { border-color: var(--ink); transform: translateY(-2px); color: var(--ink); }
+/* The lead project spans the full row. */
+.featured { grid-column: 1 / -1; }
 .cardTop { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
 .cardName { font-weight: 600; }
 .cardSummary { font-size: 13px; color: var(--quiet); }

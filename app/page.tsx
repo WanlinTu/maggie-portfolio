@@ -5,9 +5,10 @@ import styles from './home.module.css';
 
 const EMAIL = 'maggietu570@gmail.com';
 
-type Project = { name: string; tag: string; summary: string; href?: string; external?: boolean };
+type Project = { name: string; tag: string; summary: string; href?: string; external?: boolean; featured?: boolean };
 
 const projects: Project[] = [
+  { name: 'Filing sentiment for AllianceBernstein', tag: 'team of 3 · capstone', summary: 'Fine-tuned a 14B reasoning model on ten years of SEC filings, then tested whether its signals predict returns', href: '/projects/financial-nlp', featured: true },
   { name: 'ApplyMango', tag: 'solo · beta', summary: "Resume copilot that can't invent a qualification", href: '/projects/applymango' },
   { name: 'NoHeat Nashville', tag: 'solo', summary: 'Class finder where every claim cites its source', href: '/projects/noheat' },
   { name: 'deal-lens', tag: 'solo · pre-alpha', summary: 'Deal-memo checker: models extract, Python does the math', href: '/projects/deal-lens' },
@@ -15,7 +16,7 @@ const projects: Project[] = [
 ];
 
 const toolkit: [string, string[]][] = [
-  ['AI', ['OpenAI API', 'Anthropic API', 'structured outputs', 'LLM evals']],
+  ['AI', ['OpenAI API', 'Anthropic API', 'structured outputs', 'LLM evals', 'QLoRA fine-tuning', 'vLLM']],
   ['Build', ['Python', 'TypeScript', 'Next.js', 'Pydantic']],
   ['Data', ['PostgreSQL', 'Supabase', 'Azure Functions']],
   ['Design', ['Figma', 'Chrome extensions']],
@@ -38,9 +39,10 @@ function ProjectCard({ project }: { project: Project }) {
       <span className={styles.cardSummary}>{project.summary}</span>
     </>
   );
-  if (!project.href) return <div className={styles.card}>{body}</div>;
-  if (project.external) return <a className={styles.card} href={project.href} target="_blank" rel="noreferrer">{body}</a>;
-  return <Link className={styles.card} href={project.href}>{body}</Link>;
+  const card = project.featured ? `${styles.card} ${styles.featured}` : styles.card;
+  if (!project.href) return <div className={card}>{body}</div>;
+  if (project.external) return <a className={card} href={project.href} target="_blank" rel="noreferrer">{body}</a>;
+  return <Link className={card} href={project.href}>{body}</Link>;
 }
 
 export default function Home() {

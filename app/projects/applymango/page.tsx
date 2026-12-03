@@ -31,7 +31,7 @@ export default function ApplyMango() {
       lede="A Chrome copilot that tailors your resume to a job and fills the application form. The hard part isn’t writing. It’s guaranteeing the model never adds a skill, number or title you don’t have."
       facts={[['Role', 'Founder · architect'], ['Status', 'Friends & family beta'], ['Built', 'Oct 2026 – now'], ['Stack', 'Python, Chrome MV3, Pydantic, OpenAI + Anthropic']]}
       links={<><a href="https://applymango.com" target="_blank" rel="noreferrer">applymango.com ↗</a><a href="#evaluation">Evaluation ↓</a><a href="#code">Code ↓</a></>}
-      previous={{ href: '/', label: 'Maggie Tu' }}
+      previous={{ href: '/projects/financial-nlp', label: 'Filing sentiment' }}
       next={{ href: '/projects/noheat', label: 'Next: NoHeat Nashville' }}
     >
       <Figure caption="Illustrative example with a fictional fact. The rejection message is the real one from the code.">

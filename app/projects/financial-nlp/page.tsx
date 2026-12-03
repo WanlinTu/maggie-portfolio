@@ -1,65 +1,81 @@
 import type { Metadata } from 'next';
-import PlayfulAtmosphere from '@/components/PlayfulAtmosphere';
-import Link from 'next/link';
-import { Navigation, Footer } from '@/components/Shell';
-import { ArchitectureExplorer, EvaluationExplorer } from '@/components/ResearchExplorer';
+import { CaseShell, DataTable, Figure, Section, caseStyles as s } from '@/components/case/CaseStudy';
 
 export const metadata: Metadata = {
-  title: 'Financial NLP Research — Maggie Tu',
-  description: 'A collaborative AB × Vanderbilt capstone exploring financial risk language, language-model adaptation, and careful evaluation.',
+  title: 'Filing sentiment for AllianceBernstein',
+  description: 'A capstone that fine-tuned a 14B reasoning model to read ten years of SEC filings, then tested whether its sentiment signals predict returns.',
 };
 
-export default function FinancialNLPPage() {
-  return <>
-    <PlayfulAtmosphere /><Navigation />
-    <main id="main">
-      <div className="container">
-        <section className="case-hero" aria-labelledby="case-title">
-          <Link className="back-link" href="/#projects">All projects</Link>
-          <div style={{ marginTop: 42 }}><span className="section-index">Financial NLP / Research case study</span></div>
-          <h1 id="case-title" className="section-title">From financial language<br />to testable signals.</h1>
-          <p className="section-intro">How can language models turn the risk disclosures in SEC filings into structured research signals? Our three-person AB × Vanderbilt capstone explored the full path—from extracting risk factors to testing what model adaptation actually changes.</p>
-          <div className="case-meta"><span>AB × Vanderbilt</span><span>Spring 2026</span><span>Three-person capstone</span><span>Financial NLP · Applied ML</span></div>
-          <div className="chips" aria-label="Tools and methods"><span className="chip">DeepSeek-R1-Distill-Qwen-14B</span><span className="chip">QLoRA</span><span className="chip">GRPO</span><span className="chip">vLLM</span><span className="chip">Self-consistency</span></div>
-        </section>
+const steps: [number: string, name: string, text: string, key?: boolean][] = [
+  ['01', 'Extract', '67,741 risk factors from 2,441 10-K and 10-Q filings: 80 industrial tickers, 2015 to mid-2025'],
+  ['02', 'Annotate', '5,217 examples relabeled by Claude Opus; it disagreed with the base model on 45.6%'],
+  ['03', 'Fine-tune', 'QLoRA on DeepSeek-R1-Distill-Qwen-14B, served with vLLM'],
+  ['04', 'Reinforce', 'GRPO, groups of 8. Reward: valid JSON × ordinal match to the 21-day return quintile'],
+  ['05', 'Test', '18,466 held-out factors from 2023–2025, on a panel locked before any test inference', true],
+];
 
-        <section className="case-section" aria-labelledby="question-title">
-          <span className="section-index">01 / The question</span>
-          <h2 id="question-title" className="section-title">Read the risks.<br />Then challenge the signal.</h2>
-          <p className="section-intro" style={{ maxWidth: 800, marginBottom: 30 }}>Risk disclosures contain detailed language about what might affect a business. We investigated whether a language model could structure that information, adapt to sentiment annotations, and support a separate return-prediction research task.</p>
-          <div className="research-grid">
-            <div className="research-card"><span className="detail-label">Reported corpus scope</span><h3 style={{ fontSize: 'clamp(1.8rem, 4vw, 2.7rem)', letterSpacing: '-.05em' }}>2,441 filings</h3><p>SEC 10-K and 10-Q reports spanning 2015–2025, yielding 67,741 risk factors.</p></div>
-            <div className="research-card" style={{ background: 'var(--blue-pale)' }}><span className="detail-label">Reported annotation scope</span><h3 style={{ fontSize: 'clamp(1.8rem, 4vw, 2.7rem)', letterSpacing: '-.05em' }}>5,217 samples</h3><p>Annotation samples within the research workflow. The saved validation and test panels below have their own sample sizes and targets.</p></div>
-          </div>
-          <div className="contribution-box"><span className="detail-label">My contribution, within the team</span><p>I originated the concept and contributed across extraction, model workflows, evaluation, and research communication. This case study reflects the pipeline we developed collaboratively as a three-person team.</p></div>
-        </section>
+export default function FinancialNlp() {
+  return (
+    <CaseShell
+      title="Filing sentiment for AllianceBernstein"
+      lede="A capstone with AllianceBernstein that turned ten years of industrial-sector SEC filings into sentiment signals with a fine-tuned 14B reasoning model, then tested whether those signals predict returns."
+      facts={[
+        ['Team', '3 · AB × Vanderbilt capstone'],
+        ['My part', 'Extraction, annotation, fine-tuning, reinforcement learning'],
+        ['When', 'Spring 2026'],
+        ['Stack', 'DeepSeek-R1 14B, QLoRA, GRPO, vLLM'],
+      ]}
+      previous={{ href: '/', label: 'Maggie Tu' }}
+      next={{ href: '/projects/applymango', label: 'Next: ApplyMango' }}
+    >
+      <Figure caption="Macro-F1, higher is better. Left: agreement with Claude Opus labels on 1,045 validation rows. Right: against realized return quintiles on 18,466 held-out factors, where uniform guessing scores about 0.20.">
+        <div className={s.stats}>
+          <div className={s.stat}><div className={s.statValue}>0.604 → 0.731</div><div className={s.statLabel}>base → fine-tuned, matching the labels</div></div>
+          <div className={s.stat}><div className={s.statValue}>0.160 → 0.174</div><div className={s.statLabel}>base → fine-tuned, predicting returns</div></div>
+          <div className={s.stat}><div className={s.statValue}>0.173</div><div className={s.statLabel}>after reinforcement learning: no gain</div></div>
+        </div>
+      </Figure>
 
-        <section className="case-section" aria-labelledby="architecture-title">
-          <span className="section-index">02 / The system</span>
-          <h2 id="architecture-title" className="section-title">One pipeline.<br />Six connected decisions.</h2>
-          <p className="section-intro" style={{ maxWidth: 760, marginBottom: 30 }}>Select a stage to explore its inputs, outputs, and research rationale. Training adapts the model; inference applies it to text; evaluation tests a specific target.</p>
-          <ArchitectureExplorer />
-        </section>
+      <Section title="The question">
+        <p>Risk disclosures say, in detail, what could hurt a business. AllianceBernstein wanted to know whether a language model could read them at scale, score the sentiment of each risk factor, and whether that score says anything about what the stock does next.</p>
+        <p>The short answer: fine-tuning taught the model the labels. The labels did not predict returns.</p>
+      </Section>
 
-        <section className="case-section" aria-labelledby="evaluation-title">
-          <span className="section-index">03 / The evidence</span>
-          <h2 id="evaluation-title" className="section-title">Two questions.<br />Two distinct benchmarks.</h2>
-          <p className="section-intro" style={{ maxWidth: 760, marginBottom: 30 }}>Matching sentiment annotations and predicting return quintiles are different problems. Explore each saved evaluation with its own target, sample, and limitations.</p>
-          <EvaluationExplorer />
-        </section>
+      <Section title="Pipeline">
+        <ol className={s.steps}>
+          {steps.map(([number, name, text, key]) => (
+            <li key={number} className={`${s.step} ${key ? s.stepKey : ''}`}>
+              <span className={s.tag}>{number}</span>
+              <span className={s.stepName}>{name}</span>
+              <span className={s.stepText}>{text}</span>
+            </li>
+          ))}
+        </ol>
+      </Section>
 
-        <section className="case-section" aria-labelledby="lessons-title">
-          <span className="section-index">04 / What I took forward</span>
-          <h2 id="lessons-title" className="section-title">The evaluation is part<br />of the architecture.</h2>
-          <div className="research-grid">
-            <article className="research-card"><span className="detail-label">Lesson 01</span><h3>Define the target first.</h3><p>Improvement against human annotations answers a different question from improvement against return labels. A useful model claim names its target and evaluation sample.</p></article>
-            <article className="research-card" style={{ background: 'var(--mint)' }}><span className="detail-label">Lesson 02</span><h3>Protect the comparison.</h3><p>Fair model comparison needs identical panels and point-in-time alignment. Shared filing context across splits can make results appear stronger than they generalize.</p></article>
-          </div>
-          <p className="chart-note" style={{ maxWidth: 850, marginTop: 26 }}>Portfolio evaluation is a separate downstream step. Earlier backtests require regeneration after alignment fixes; updated portfolio results are pending. The evidence shown here is limited to saved classification evaluations.</p>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 14, marginTop: 34 }}><Link href="/#projects" className="button button-blue" style={{ background: 'var(--cobalt)', color: 'white' }}>Explore more projects ↗</Link><Link href="/#contact" className="button" style={{ borderColor: 'var(--cobalt)', color: 'var(--cobalt)' }}>Let’s talk ↗</Link></div>
-        </section>
-      </div>
-    </main>
-    <Footer />
-  </>;
+      <Section title="Result: an honest negative" id="evaluation">
+        <p>Against realized 21-day return quintiles, no variant beat chance in a meaningful way, and reinforcement learning added nothing over fine-tuning.</p>
+        <DataTable
+          numeric
+          head={['Model', 'Accuracy', 'Macro-F1', 'QWK']}
+          rows={[
+            ['Base', '0.207', '0.160', '0.017'],
+            ['Fine-tuned', '0.203', '0.174', '0.027'],
+            ['Fine-tuned + GRPO', '0.202', '0.173', '0.024'],
+            ['Uniform guess', '0.200', '≈0.20', '0'],
+          ]}
+        />
+        <p className={s.note}>QWK: quadratic weighted kappa, agreement on an ordered scale, where 0 is chance. 18,466 held-out factors, 2023–2025.</p>
+      </Section>
+
+      <Section title="What the project taught">
+        <ul>
+          <li><strong>Lock the test before running it.</strong> The test panel, metrics and hypotheses were written to a timestamped file before any test inference.</li>
+          <li><strong>A learned verifier can be worse than none.</strong> An ordinal verifier collapsed to a single prediction (QWK 0.027) and was replaced with a self-consistency vote that has no parameters to train.</li>
+          <li><strong>Distrust a headline that looks too good.</strong> An early information ratio of 2.02 traced back to look-ahead leakage. Those backtest numbers are being regenerated and are not reported here.</li>
+          <li><strong>A model’s labels are not ground truth.</strong> The training labels came from Claude Opus with no human check, so 0.731 measures agreement with Opus, not accuracy.</li>
+        </ul>
+      </Section>
+    </CaseShell>
+  );
 }
