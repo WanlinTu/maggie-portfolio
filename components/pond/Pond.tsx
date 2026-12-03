@@ -10,8 +10,9 @@ import styles from './Pond.module.css';
  *
  * Each koi steers toward a point that runs ahead of it on a closed loop (given
  * in fractions of the viewport, so the pond works at any screen size). A click
- * on open water drops food; nearby koi steer to the pellets instead, eat them,
- * then turn back to their loops. A fish only ever moves the way it faces.
+ * on open water drops one pellet; after a moment the nearest free koi notices,
+ * swims over unhurried, eats it, idles, and turns back to its loop. A fish only
+ * ever moves the way it faces, and can't turn tighter than its body allows.
  *
  * A fish is drawn as thin strips of its painting. Each strip is skewed so its
  * edges meet its neighbours', which bends the body without visible steps. Two
@@ -62,7 +63,8 @@ const PELLET = '#B9763C';
 const SLICES = 44;
 const TAU = Math.PI * 2;
 
-type Pellet = { x: number; y: number; lands: number; born: number };
+/** `taker` is the index of the one fish that has noticed this pellet, once one has. */
+type Pellet = { x: number; y: number; lands: number; born: number; taker: number | null };
 type Ring = { x: number; y: number; born: number; reach: number; life: number };
 
 /** Where the loop of fish `k` is at angle `a`, in CSS pixels. */
@@ -107,7 +109,7 @@ export default function Pond({ koi = true }: { koi?: boolean }) {
 
     const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const art = new Map<string, { img: HTMLImageElement; shadow: HTMLCanvasElement }>();
-    const swim = KOI.map((k) => ({ x: 0, y: 0, heading: 0, speed: 0, bend: 0, effort: 0, angle: k.phase, beat: k.phase * 3 }));
+    const swim = KOI.map((k) => ({ x: 0, y: 0, heading: 0, speed: 0, bend: 0, effort: 0.3, rest: 0, angle: k.phase, beat: k.phase * 3 }));
     let pellets: Pellet[] = [];
     let rings: Ring[] = [];
     let placed = false;
@@ -145,9 +147,9 @@ export default function Pond({ koi = true }: { koi?: boolean }) {
     /** Sideways shift of the body at `fromHead` (0 = nose, 1 = tail tip). */
     const shiftAt = (fromHead: number, length: number, beat: number, effort: number, bend: number) => {
       const reach = fromHead * length;
-      const sway = length * 0.055 * (0.35 + 0.65 * effort) * (0.04 + 0.96 * fromHead ** 1.9);
+      const sway = length * 0.05 * (0.3 + 0.7 * effort) * (0.04 + 0.96 * fromHead ** 1.9);
       const stroke = sway * Math.sin(beat - TAU * 0.85 * fromHead);
-      const turn = Math.max(-length * 0.22, Math.min(length * 0.22, (bend * reach * reach) / 2));
+      const turn = Math.max(-length * 0.16, Math.min(length * 0.16, (bend * reach * reach) / 2));
       return stroke + turn;
     };
 
@@ -173,42 +175,34 @@ export default function Pond({ koi = true }: { koi?: boolean }) {
       if (rings.length < 48) rings.push({ x, y, born: clock + wait, reach, life });
     };
 
-    const move = (k: Koi, s: (typeof swim)[number], dt: number) => {
+    const move = (k: Koi, i: number, s: (typeof swim)[number], dt: number) => {
       const length = fishLength(k);
       const loopLength = TAU * Math.sqrt(((k.rx * width) ** 2 + (k.ry * height) ** 2) / 2);
       const cruise = loopLength / k.lap;
+      const top = Math.min(62, cruise * 2.6); // an easy swim, never a dash
 
-      // Food within reach wins over the loop.
       const noseX = s.x + Math.cos(s.heading) * length * 0.46;
       const noseY = s.y + Math.sin(s.heading) * length * 0.46;
-      let food: Pellet | null = null;
-      let foodAway = Math.max(width, height) * 0.55;
-      for (const p of pellets) {
-        if (clock < p.lands) continue;
-        const away = Math.hypot(p.x - noseX, p.y - noseY);
-        if (away < foodAway) { food = p; foodAway = away; }
-      }
+      const food = pellets.find((p) => p.taker === i) ?? null;
 
       let aimX: number;
       let aimY: number;
+      let fromX = s.x;
+      let fromY = s.y;
       let wantSpeed: number;
-      let wantEffort: number;
-      let maxTurn: number;
 
       if (food) {
-        if (foodAway < 9) {
+        const away = Math.hypot(food.x - noseX, food.y - noseY);
+        if (away < 8) {
           pellets = pellets.filter((p) => p !== food);
-          ring(food.x, food.y, 20, 0.9);
+          ring(food.x, food.y, 18, 1.0);
+          s.rest = clock + 1.6; // mouth the food before moving on
         }
         aimX = food.x; aimY = food.y;
-        wantSpeed = Math.max(16, Math.min(150 * (0.75 + 0.3 * k.scale), foodAway * 1.3));
-        wantEffort = Math.min(1, 0.35 + foodAway / 260);
-        maxTurn = 3.2;
-        // Steer by the mouth, so the fish lines its nose up with the pellet.
-        const want = Math.atan2(aimY - noseY, aimX - noseX);
-        const turn = Math.max(-maxTurn, Math.min(maxTurn, turnBetween(s.heading, want) * 3.5));
-        s.heading += turn * dt;
-        s.bend += (turn / Math.max(s.speed, 30) - s.bend) * Math.min(1, dt * 4);
+        fromX = noseX; fromY = noseY; // line the mouth up, not the middle of the body
+        // Ease off on the way in; slow right down if the pellet is off to one side.
+        const offLine = Math.abs(turnBetween(s.heading, Math.atan2(aimY - noseY, aimX - noseX)));
+        wantSpeed = Math.max(10, Math.min(top, away * 0.55)) * (offLine > 1 ? 0.45 : 1);
       } else {
         // Keep a point on the loop just ahead of the fish and swim at it.
         const ahead = length * 0.9;
@@ -218,33 +212,52 @@ export default function Pond({ koi = true }: { koi?: boolean }) {
           [tx, ty] = pointOn(k, s.angle, width, height);
         }
         aimX = tx; aimY = ty;
-        const astray = Math.hypot(tx - s.x, ty - s.y) > ahead * 2.5; // coming back from a feed
         const pulse = 0.5 + 0.5 * Math.sin(clock * 0.33 + k.phase); // burst and glide
-        wantEffort = astray ? 0.6 : pulse * pulse;
-        wantSpeed = cruise * (astray ? 2.4 : 0.45 + 1.1 * wantEffort);
-        maxTurn = 1.5;
-        const want = Math.atan2(aimY - s.y, aimX - s.x);
-        const turn = Math.max(-maxTurn, Math.min(maxTurn, turnBetween(s.heading, want) * 1.8));
-        s.heading += turn * dt;
-        s.bend += (turn / Math.max(s.speed, 30) - s.bend) * Math.min(1, dt * 2.5);
+        wantSpeed = clock < s.rest ? cruise * 0.35 : cruise * (0.45 + 1.1 * pulse * pulse);
       }
 
-      s.speed += (wantSpeed - s.speed) * Math.min(1, dt * 1.6);
-      s.effort += (wantEffort - s.effort) * Math.min(1, dt * 2);
+      // Turn toward the aim, but no tighter than a circle about 0.6 body lengths across.
+      const maxTurn = Math.max(0.45, Math.min(1.3, s.speed / (length * 0.3)));
+      const want = Math.atan2(aimY - fromY, aimX - fromX);
+      const turn = Math.max(-maxTurn, Math.min(maxTurn, turnBetween(s.heading, want) * 1.4));
+      s.heading += turn * dt;
+      s.bend += (turn / Math.max(s.speed, 24) - s.bend) * Math.min(1, dt * 1.8);
+
+      // The tail works when the fish is speeding up and nearly rests while it glides.
+      const push = Math.max(0, wantSpeed - s.speed) / top;
+      const wantEffort = Math.min(1, 0.12 + 0.45 * (s.speed / top) + 1.6 * push);
+      s.effort += (wantEffort - s.effort) * Math.min(1, dt * 1.5);
+      s.speed += (wantSpeed - s.speed) * Math.min(1, dt * (wantSpeed > s.speed ? 0.9 : 0.6));
       s.x += Math.cos(s.heading) * s.speed * dt;
       s.y += Math.sin(s.heading) * s.speed * dt;
-      s.beat += (dt * (5.2 + 6.5 * s.effort)) / (0.7 + 0.5 * k.scale);
+      s.beat += (dt * (3.2 + 5.5 * s.effort)) / (0.7 + 0.5 * k.scale);
+    };
+
+    /** Each floating pellet is noticed, after a moment, by the nearest fish that is free. */
+    const notice = () => {
+      for (const p of pellets) {
+        if (p.taker !== null || clock < p.lands + 0.9) continue;
+        let best = -1;
+        let bestAway = Infinity;
+        swim.forEach((s, i) => {
+          if (pellets.some((q) => q.taker === i)) return;
+          const away = Math.hypot(p.x - s.x, p.y - s.y);
+          if (away < bestAway) { best = i; bestAway = away; }
+        });
+        if (best >= 0) p.taker = best;
+      }
     };
 
     const draw = (dt: number) => {
       ctx.clearRect(0, 0, width, height);
       clock += dt;
+      if (dt > 0) notice();
 
       KOI.forEach((k, i) => {
         const loaded = art.get(k.src);
         if (!loaded) return;
         const s = swim[i];
-        if (dt > 0) move(k, s, dt);
+        if (dt > 0) move(k, i, s, dt);
 
         const length = fishLength(k);
         const { img, shadow } = loaded;
@@ -263,12 +276,12 @@ export default function Pond({ koi = true }: { koi?: boolean }) {
       });
 
       // Food floats on the surface, above the fish. Uneaten pellets fade after a while.
-      pellets = pellets.filter((p) => clock - p.born < 30);
+      pellets = pellets.filter((p) => clock - p.born < 60);
       for (const p of pellets) {
         const age = clock - p.lands;
         if (age < 0) continue;
         const grow = Math.min(1, age / 0.18);
-        ctx.globalAlpha = Math.min(1, (30 - (clock - p.born)) / 2);
+        ctx.globalAlpha = Math.min(1, (60 - (clock - p.born)) / 2);
         ctx.fillStyle = SHADOW;
         ctx.beginPath();
         ctx.arc(p.x + 2, p.y + 3, 3.4 * grow, 0, TAU);
@@ -318,15 +331,9 @@ export default function Pond({ koi = true }: { koi?: boolean }) {
       if (e.button !== 0 || !(e.target instanceof Element)) return;
       if (e.target.closest('a, button, input, textarea, select, summary, label, [role="button"]')) return;
       if (window.getSelection()?.isCollapsed === false) return;
-      ring(e.clientX, e.clientY, 44, 1.5);
-      ring(e.clientX, e.clientY, 30, 1.5, 0.22);
-      const count = 4;
-      if (pellets.length > 24) pellets = pellets.slice(count);
-      for (let n = 0; n < count; n++) {
-        const a = Math.random() * TAU;
-        const d = 6 + Math.random() * 18;
-        pellets.push({ x: e.clientX + Math.cos(a) * d, y: e.clientY + Math.sin(a) * d, lands: clock + n * 0.09, born: clock });
-      }
+      ring(e.clientX, e.clientY, 34, 1.5);
+      if (pellets.length >= 8) pellets.shift();
+      pellets.push({ x: e.clientX, y: e.clientY, lands: clock + 0.1, born: clock, taker: null });
     };
 
     /** The mouse leaves a ring every so often as it crosses the water. */
