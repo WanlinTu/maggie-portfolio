@@ -1,0 +1,21 @@
+.sky { position: absolute; inset: 0 0 auto 0; height: 760px; z-index: 0; overflow: hidden; pointer-events: none; }
+.cloud { position: absolute; height: auto; user-select: none; will-change: transform; }
+
+/* Narrow and mid widths: one small cloud in the empty band between the navigation and the headline. */
+.cumulus { top: 118px; right: max(16px, calc(50% - 330px)); width: clamp(120px, 30vw, 170px); animation: floatA 34s ease-in-out infinite alternate; }
+.bank { display: none; }
+
+@media (max-width: 520px) { .cumulus { top: 156px; } }
+
+/* Wide screens: both clouds move out into the margins beside the text column. */
+@media (min-width: 1240px) {
+  .cumulus { top: 132px; right: clamp(24px, 4vw, 96px); width: clamp(220px, 19vw, 320px); }
+  .bank { display: block; top: 470px; left: -24px; width: clamp(260px, 22vw, 380px); animation: floatB 46s ease-in-out infinite alternate; }
+}
+
+@keyframes floatA { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(-22px, 6px, 0); } }
+@keyframes floatB { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(26px, -5px, 0); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .cumulus, .bank { animation: none; }
+}

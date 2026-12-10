@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import Pond from '@/components/pond/Pond';
+import { display } from '@/app/fonts';
 import styles from './case.module.css';
 
 /** Shared frame for a project page: header, title block, facts row, and next/previous links. */
@@ -22,8 +22,7 @@ export function CaseShell({
   children: ReactNode;
 }) {
   return (
-    <div className={styles.page}>
-      <Pond koi={false} />
+    <div className={`${styles.page} ${display.variable}`}>
       <div className={styles.column}>
         <header className={styles.header}>
           <Link href="/" className={styles.name}>Maggie Tu</Link>
