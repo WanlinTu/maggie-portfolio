@@ -2,6 +2,8 @@ import Link from 'next/link';
 import Pond from '@/components/pond/Pond';
 import { sitePath } from '@/lib/site-path';
 import styles from './home.module.css';
+import ChengduScroll from '@/components/ChengduScroll';
+import '@/components/chengdu-scroll.css';
 
 const EMAIL = 'maggietu570@gmail.com';
 
@@ -112,6 +114,7 @@ export default function Home() {
           </span>
         </footer>
       </div>
+      <ChengduScroll />
     </div>
   );
 }
