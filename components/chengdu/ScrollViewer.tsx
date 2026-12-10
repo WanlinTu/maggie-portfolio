@@ -5,7 +5,7 @@ import type OpenSeadragon from 'openseadragon';
 import { sitePath } from '@/lib/site-path';
 import styles from './ScrollViewer.module.css';
 
-/** The full painting, with its sky: 9792 x 1668 px, cut into 1024 px WebP tiles (Deep Zoom layout). */
+/** The full painting (detail-enhanced, sky removed onto plain paper): 9792 x 1668 px, cut into 1024 px WebP tiles (Deep Zoom layout). */
 const MASTER = { width: 9792, height: 1668, tile: 1024, overlap: 1 };
 /** How many times larger than the original 2448 px artwork the master is. */
 const SCALE = 4;

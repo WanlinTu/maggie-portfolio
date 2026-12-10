@@ -46,3 +46,6 @@
 @media (prefers-reduced-motion: reduce) {
   .viewer[open] { animation: none; }
 }
+
+/* The tiles are painted on plain white; multiply lets the page's warm paper show through so there is no visible edge. */
+.stage canvas { mix-blend-mode: multiply; }

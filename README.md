@@ -20,7 +20,7 @@ For root-domain hosting, omit those variables. The `.openai/hosting.json` identi
 ## Content and interaction
 
 - Home: introduction, selected work, toolkit, experience and contact on a paper-white ground, with the Chengdu scroll at the foot of the page.
-- Chengdu scroll (`components/chengdu/`): a transparent cut-out strip that drifts slowly and can be dragged, swiped or moved with the arrow keys. "Explore the painting" opens the full painting in a deep-zoom viewer (OpenSeadragon, loaded on demand) backed by the tiles in `public/chengdu/tiles/` (Deep Zoom layout, 9792 x 1668 px, 1024 px WebP tiles). Zoom stops at 4x the original artwork. Motion is off under `prefers-reduced-motion`.
+- Chengdu scroll (`components/chengdu/`): a transparent cut-out strip that drifts slowly and can be dragged, swiped or moved with the arrow keys. "Explore the painting" opens the full painting in a deep-zoom viewer (OpenSeadragon, loaded on demand) backed by the detail-enhanced paper tiles in `public/chengdu/tiles/` (Deep Zoom layout, 9792 x 1668 px, 1024 px WebP tiles). Zoom stops at 4x the original artwork. Motion is off under `prefers-reduced-motion`.
 - The two hero clouds are cut from the same painting. Headings use Newsreader (OFL), self-hosted from `app/fonts/`.
 - Financial NLP: architecture explorer and model evaluation comparison. No stale backtest returns or investment performance claims.
 - Mental-health NLP and operations: supporting case studies with scope/limitations.
