@@ -1,0 +1,42 @@
+.scroll { position: relative; z-index: 1; margin-top: 56px; }
+
+.bar {
+  max-width: 680px;
+  margin: 0 auto;
+  padding: 0 24px 4px;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  font-size: 13px;
+  color: var(--quiet);
+}
+.caption { margin: 0; font-family: var(--serif); font-size: 15px; color: var(--ink); }
+.actions { display: flex; gap: 20px; flex-wrap: wrap; }
+.action {
+  padding: 8px 0;
+  border: 0;
+  background: none;
+  font-size: 13px;
+  color: var(--quiet);
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: var(--rule);
+  text-underline-offset: 5px;
+}
+.action:hover { color: var(--accent); text-decoration-color: currentColor; }
+
+/* The artwork has a transparent sky, so the paper shows through and there is no edge to hide. */
+.frame { overflow: hidden; cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; line-height: 0; }
+.frame[data-dragging='true'] { cursor: grabbing; }
+.frame:focus-visible { outline-offset: -3px; }
+.art {
+  display: block;
+  /* Height runs 170-380px; the width follows from the artwork's 2448:390 shape, and never falls short of the window. */
+  width: max(100%, calc(clamp(170px, 24vw, 380px) * 6.277));
+  max-width: none;
+  height: auto;
+  will-change: transform;
+  -webkit-user-drag: none;
+}
