@@ -1,0 +1,31 @@
+/* Chengdu handscroll footer and its full-screen deep-zoom view */
+.cs-foot { --cs-ink: #22323a; --cs-soft: #5d6f78; position: relative; z-index: 1; margin-top: 24px; }
+.cs-cap { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 0 20px 8px; font-size: .85rem; color: var(--cs-soft); }
+.cs-cap b { font-weight: 500; font-size: 1rem; color: var(--cs-ink); }
+.cs-wrap { overflow-x: auto; overflow-y: hidden; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.cs-wrap::-webkit-scrollbar { display: none; }
+.cs-strip { display: block; border: 0; padding: 0; margin: 0; background: transparent; cursor: zoom-in; line-height: 0; width: max(100%, 780px); }
+.cs-strip img { display: block; width: 100%; height: auto; aspect-ratio: 2448 / 417; }
+.cs-strip:focus-visible { outline-offset: -4px; }
+
+.cs-explore { --cs-ink: #22323a; --cs-soft: #5d6f78; --cs-line: #d5e2e8; --cs-wash: #eef5f8; --cs-seal: #b23a2e;
+  border: 0; padding: 0; margin: 0; width: 100vw; height: 100vh; height: 100dvh; max-width: none; max-height: none; background: #fff; color: var(--cs-ink); overflow: hidden; }
+.cs-explore::backdrop { background: #fff; }
+.cs-explore[open] { animation: cs-unroll .7s cubic-bezier(.2, .7, .2, 1); }
+@media (prefers-reduced-motion: reduce) { .cs-explore[open] { animation: none; } }
+@keyframes cs-unroll { from { clip-path: inset(38% 0 38% 0); opacity: .4; } to { clip-path: inset(0); opacity: 1; } }
+.cs-osd { position: absolute; inset: 0; touch-action: none; background: #fff; }
+.cs-title { position: absolute; left: 18px; top: 14px; font-weight: 500; font-size: 1.05rem; pointer-events: none; background: rgba(255, 255, 255, .82); padding: 4px 10px; border-radius: 4px; }
+.cs-title small { font-size: .8rem; color: var(--cs-soft); margin-left: 8px; }
+.cs-ctl { position: absolute; right: 16px; bottom: 16px; display: flex; gap: 6px; padding: 5px; border-radius: 999px; background: rgba(255, 255, 255, .9); border: 1px solid var(--cs-line); box-shadow: 0 2px 10px rgba(34, 50, 58, .12); }
+.cs-ctl button, .cs-close { width: 40px; height: 40px; border-radius: 50%; border: 0; background: transparent; color: var(--cs-ink); cursor: pointer; display: grid; place-items: center; }
+.cs-ctl button:hover, .cs-close:hover { background: var(--cs-wash); }
+.cs-ctl button:disabled { opacity: .35; cursor: default; }
+.cs-ctl svg, .cs-close svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.cs-close { position: absolute; right: 16px; top: 12px; background: rgba(255, 255, 255, .9); border: 1px solid var(--cs-line); }
+.cs-hint { position: absolute; left: 50%; bottom: 76px; transform: translateX(-50%); font-size: .85rem; color: var(--cs-soft); background: rgba(255, 255, 255, .9); padding: 6px 14px; border-radius: 999px; border: 1px solid var(--cs-line); transition: opacity .6s; pointer-events: none; white-space: nowrap; }
+.cs-hint.cs-gone { opacity: 0; }
+.cs-nav { position: absolute; left: 16px; bottom: 16px; width: min(46vw, 420px); aspect-ratio: 2448 / 417; border: 1px solid var(--cs-line); border-radius: 3px; overflow: hidden; background: #fff; box-shadow: 0 2px 10px rgba(34, 50, 58, .12); }
+.cs-nav .displayregion { border: 1.5px solid var(--cs-seal) !important; background: rgba(178, 58, 46, .08) !important; }
+.cs-level { position: absolute; right: 20px; bottom: 70px; font-size: .78rem; color: var(--cs-soft); font-variant-numeric: tabular-nums; background: rgba(255, 255, 255, .82); padding: 1px 8px; border-radius: 999px; }
+@media (max-width: 560px) { .cs-nav { width: calc(100vw - 32px); bottom: 70px; } .cs-hint { bottom: auto; top: 60px; } .cs-level { bottom: auto; top: 20px; right: 66px; } }
