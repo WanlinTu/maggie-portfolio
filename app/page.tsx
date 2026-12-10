@@ -1,5 +1,7 @@
 import Link from 'next/link';
-import Pond from '@/components/pond/Pond';
+import CityScroll from '@/components/chengdu/CityScroll';
+import Clouds from '@/components/chengdu/Clouds';
+import { display } from './fonts';
 import { sitePath } from '@/lib/site-path';
 import styles from './home.module.css';
 
@@ -29,17 +31,17 @@ const experience = [
   { place: 'Vanderbilt University', when: '2026', role: 'MS, Data Science', what: 'Research assistant in the computational linguistics lab.' },
 ];
 
-function ProjectCard({ project }: { project: Project }) {
+function ProjectRow({ project }: { project: Project }) {
   const body = (
     <>
-      <span className={styles.cardTop}>
-        <span className={styles.cardName}>{project.name}</span>
+      <span className={styles.workTop}>
+        <span className={styles.workName}>{project.name}</span>
         <span className={styles.mono}>{project.tag}</span>
       </span>
-      <span className={styles.cardSummary}>{project.summary}</span>
+      <span className={styles.workSummary}>{project.summary}</span>
     </>
   );
-  const card = project.featured ? `${styles.card} ${styles.featured}` : styles.card;
+  const card = project.featured ? `${styles.work} ${styles.lead}` : styles.work;
   if (!project.href) return <div className={card}>{body}</div>;
   if (project.external) return <a className={card} href={project.href} target="_blank" rel="noreferrer">{body}</a>;
   return <Link className={card} href={project.href}>{body}</Link>;
@@ -47,8 +49,8 @@ function ProjectCard({ project }: { project: Project }) {
 
 export default function Home() {
   return (
-    <div className={styles.page}>
-      <Pond />
+    <div className={`${styles.page} ${display.variable}`}>
+      <Clouds />
       <div className={styles.column}>
         <header className={styles.header}>
           <Link href="/" className={styles.name}>Maggie Tu</Link>
@@ -69,8 +71,8 @@ export default function Home() {
 
           <section id="work" aria-labelledby="work-heading">
             <h2 id="work-heading" className={styles.label}>Selected work</h2>
-            <div className={styles.cards}>
-              {projects.map((project) => <ProjectCard key={project.name} project={project} />)}
+            <div className={styles.works}>
+              {projects.map((project) => <ProjectRow key={project.name} project={project} />)}
             </div>
           </section>
 
@@ -80,7 +82,7 @@ export default function Home() {
               {toolkit.map(([group, tools]) => (
                 <div key={group} className={styles.toolRow}>
                   <dt>{group}</dt>
-                  <dd>{tools.map((tool) => <span key={tool} className={styles.chip}>{tool}</span>)}</dd>
+                  <dd>{tools.map((tool) => <span key={tool} className={styles.tool}>{tool}</span>)}</dd>
                 </div>
               ))}
             </dl>
@@ -112,6 +114,7 @@ export default function Home() {
           </span>
         </footer>
       </div>
+      <CityScroll />
     </div>
   );
 }

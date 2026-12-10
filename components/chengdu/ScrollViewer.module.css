@@ -1,0 +1,51 @@
+.viewer {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  background: var(--paper, #FAF8F3);
+  color: var(--ink, #1E2A2E);
+}
+.viewer::backdrop { background: #FAF8F3; }
+.viewer[open] { animation: unroll 0.6s cubic-bezier(0.2, 0.7, 0.2, 1); }
+@keyframes unroll { from { clip-path: inset(40% 0 40% 0); opacity: 0.4; } to { clip-path: inset(0); opacity: 1; } }
+
+.stage { position: absolute; inset: 0; touch-action: none; background: var(--paper, #FAF8F3); }
+
+.title, .hint, .level { margin: 0; position: absolute; background: rgba(250, 248, 243, 0.9); pointer-events: none; }
+.title { left: 16px; top: 14px; padding: 4px 10px; font-family: var(--serif, Georgia, serif); font-size: 17px; }
+.sub { margin-left: 8px; font-family: ui-sans-serif, system-ui, sans-serif; font-size: 13px; color: var(--quiet, #5F6B6E); }
+.hint { left: 50%; bottom: 78px; transform: translateX(-50%); padding: 6px 14px; font-size: 13px; color: var(--quiet, #5F6B6E); white-space: nowrap; }
+.level { right: 20px; bottom: 72px; padding: 1px 8px; font-size: 12px; color: var(--quiet, #5F6B6E); font-variant-numeric: tabular-nums; }
+
+/* Position ribbon: the whole scroll in miniature, with the part in view outlined. */
+.ribbon { position: absolute; left: 16px; bottom: 16px; width: min(46vw, 400px); aspect-ratio: 9792 / 1668; overflow: hidden; background: #FAF8F3; border: 1px solid var(--rule, #E2DDD1); }
+.ribbon :global(.displayregion) { border: 1.5px solid #A4402F !important; }
+
+.controls { position: absolute; right: 16px; bottom: 16px; display: flex; gap: 2px; padding: 4px; background: rgba(250, 248, 243, 0.94); border: 1px solid var(--rule, #E2DDD1); }
+.controls button, .close { width: 40px; height: 40px; display: grid; place-items: center; border: 0; background: transparent; color: inherit; cursor: pointer; }
+.controls button:hover, .close:hover { color: #A4402F; }
+.controls button:disabled { opacity: 0.35; cursor: default; color: inherit; }
+.controls svg, .close svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.close { position: absolute; right: 16px; top: 12px; background: rgba(250, 248, 243, 0.94); border: 1px solid var(--rule, #E2DDD1); }
+.viewer :focus-visible { outline: 2px solid var(--ink, #1E2A2E); outline-offset: 2px; }
+
+@media (max-width: 560px) {
+  .ribbon { width: calc(100vw - 32px); bottom: 72px; }
+  .hint { bottom: auto; top: 64px; }
+  .level { bottom: auto; top: 22px; right: 68px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .viewer[open] { animation: none; }
+}
+
+/* The tiles are painted on plain white; multiply lets the page's warm paper show through so there is no visible edge. */
+.stage canvas { mix-blend-mode: multiply; }
