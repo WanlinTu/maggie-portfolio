@@ -1,0 +1,36 @@
+.corner { position: absolute; inset: 0 0 auto 0; height: 480px; z-index: 0; overflow: hidden; pointer-events: none; }
+
+/* The leaves are cropped by the top of the painting, so the image hangs from the top edge of the page.
+   The sway is a shear from the foot of the stems, which never lifts that edge into view. */
+.bamboo {
+  position: absolute;
+  top: -2px;
+  right: -26px;
+  width: 130px;
+  height: auto;
+  user-select: none;
+  transform-origin: 50% 100%;
+  animation: sway 11s ease-in-out infinite alternate;
+}
+
+/* Mid widths: the navigation runs into the corner, so the bamboo drops into the empty band above the headline
+   and its cropped top fades out like mist. */
+@media (min-width: 431px) and (max-width: 1239px) {
+  .bamboo {
+    top: 92px;
+    right: max(-10px, calc(50% - 340px));
+    width: clamp(150px, 29vw, 220px);
+    mask-image: linear-gradient(to bottom, transparent, #000 45%);
+  }
+}
+
+/* Wide screens: full size, in the margin beside the text column. */
+@media (min-width: 1240px) {
+  .bamboo { right: -28px; width: clamp(290px, 25vw, 440px); }
+}
+
+@keyframes sway { from { transform: skewX(-0.7deg); } to { transform: skewX(0.9deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .bamboo { animation: none; }
+}

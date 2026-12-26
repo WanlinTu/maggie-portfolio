@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import CityScroll from '@/components/chengdu/CityScroll';
-import Clouds from '@/components/chengdu/Clouds';
+import Bamboo from '@/components/chengdu/Bamboo';
 import { display } from './fonts';
 import { sitePath } from '@/lib/site-path';
 import styles from './home.module.css';
@@ -50,7 +50,7 @@ function ProjectRow({ project }: { project: Project }) {
 export default function Home() {
   return (
     <div className={`${styles.page} ${display.variable}`}>
-      <Clouds />
+      <Bamboo />
       <div className={styles.column}>
         <header className={styles.header}>
           <Link href="/" className={styles.name}>Maggie Tu</Link>
