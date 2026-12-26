@@ -10,15 +10,47 @@ footer{padding:15px var(--edge) max(13px,env(safe-area-inset-bottom));position:r
 @media(max-width:990px){#edition{display:none}nav{gap:3px}#labels button{font-size:13px}.hint{font-size:12px}}
 @media(max-width:730px){.hide,.hint,#edition,nav .divider{display:none}h1{font-size:21px;margin-left:8px}#seal{font-size:11px}header{min-height:58px}nav button{padding:0 8px}.primary{padding:0 12px;font-size:13px;min-height:33px}#labels{display:grid;grid-template-columns:repeat(4,1fr);gap:1px}#labels button{min-height:28px}#tools{top:12px}#panel{top:57px;max-height:calc(100% - 66px)}#map{height:44px}footer{padding-top:10px;padding-bottom:max(6px,env(safe-area-inset-bottom))}.line{margin-bottom:8px}.pair b{font-size:16px}.line button{padding:0 3px}.pair{gap:5px}}
 @media(max-height:560px){header{min-height:45px}h1{font-size:21px}#seal{font-size:10px}footer{padding-block:6px}#map{height:36px}#labels,.hint{display:none}.line{margin-bottom:3px}.primary{min-height:32px}#tools{top:7px}}
+
+html,body,#stage{overscroll-behavior:none}
+#stage,canvas,#map{touch-action:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#stage.dragging canvas{cursor:grabbing}
+#yard,#return{border:1px solid #a3463340;background:#f6ede3;color:#893b2a;border-radius:30px;font:600 15px var(--serif);padding:0 15px}
+nav small{font:14px Georgia;letter-spacing:.02em}
+#yard:hover,#return:hover{background:#f3e3d4}
+#pins{position:absolute;inset:0;pointer-events:none}
+#pins button{pointer-events:auto;position:absolute;transform:translate(-50%,-100%);padding:0 10px;min-height:29px;font:14px var(--serif);background:#fffdf6f5;border:1px solid #b6a791;border-radius:30px;box-shadow:0 2px 7px #35250e24;color:#5d3527;gap:5px;touch-action:none}
+#pins button:before{content:"";width:6px;height:6px;border-radius:50%;background:var(--red)}
+#pins button:after{content:"";position:absolute;top:100%;left:50%;width:1px;height:14px;background:#915540}
+#pins button:hover,#pins button:focus-visible{color:white;background:#8d4533}
+#pins button:hover:before,#pins button:focus-visible:before{background:white}
+#rooms{display:flex;justify-content:space-evenly;padding-top:5px}
+#rooms button{font:15px var(--serif);min-height:28px}
+#rooms button.active{box-shadow:inset 0 -1px var(--red);border-radius:0}
+body.inside #map{max-width:355px;margin:auto;height:clamp(68px,10vh,112px);width:auto;aspect-ratio:var(--ratio);max-width:100%}
+body.inside #map img{object-fit:fill}
+body.inside #stage{background:#eee8dd}
+body.inside #number{display:none}
+body.inside #place{color:#8d4533}
+#guide{letter-spacing:.04em}
+#map{outline:1px solid #55433012}
+#stage.changing canvas{animation:arrive .35s ease-out}
+@keyframes arrive{from{opacity:.4}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){#stage.changing canvas{animation:none}}
+@media(max-width:850px){#edition,nav small,.hint{display:none}#yard,#return{padding-inline:10px;font-size:14px}nav{gap:3px}}
+@media(max-width:730px){#pins button{font-size:13px;min-height:30px}#labels{grid-template-columns:repeat(4,1fr)}#rooms button{font-size:14px;padding-inline:6px}#rooms{flex-wrap:wrap}body.inside #map{height:60px}#yard,#return{gap:4px}nav{gap:1px}nav button{padding:0 6px}nav .primary{padding:0 9px}#tools button{width:32px}#tools #z{width:46px}header{gap:2px}h1{letter-spacing:.06em}}
+@media(max-width:445px){#full{display:none}#yard svg{display:none}#yard,#return{padding:0 9px}#brand{flex-shrink:0}nav button{padding:0 5px}}
+@media(max-width:355px){#seal{display:none}h1{margin:0;font-size:18px}#yard{font-size:13px}nav .primary{gap:2px}}
+@media(max-height:560px){body.inside #map{display:none}#rooms{padding:0}#rooms button{font-size:13px}}
 #home{color:var(--faint);text-decoration:none;font-size:13px;white-space:nowrap;padding:8px 14px 8px 0;margin-right:14px;border-right:1px solid var(--line)}#home:hover{color:var(--red)}#home:focus-visible{outline:2px solid var(--red);outline-offset:2px}
-@media(max-width:730px){#home{font-size:20px;padding:6px 10px 6px 0;margin-right:10px}#home span{display:none}}
+@media(max-width:850px){#home{font-size:20px;padding:6px 10px 6px 0;margin-right:10px}#home span{display:none}}
+@media(max-width:374px){#seal{display:none}h1{margin-left:0}}
 </style></head><body><main>
-<header><div id="brand"><a id="home" href="../" aria-label="Back to Maggie Tu’s homepage">←<span> Maggie Tu</span></a><div id="seal">成<br>都</div><h1>小成都</h1><span id="edition">A CHENGDU HANDSCROLL</span></div><nav>
+<header><div id="brand"><a id="home" href="../" aria-label="Back to Maggie Tu’s homepage">←<span> Maggie Tu</span></a><div id="seal">成<br>都</div><h1>小成都</h1><span id="edition">A CHENGDU HANDSCROLL</span></div><nav><button id="yard" title="Enter Grandma’s courtyard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h18M5 20V9Q12 .5 19 9v11M8 20V10h8v10M12 10v10M2 9l4-3M22 9l-4-3"/></svg><span>进院子</span><small>Courtyard</small></button><button id="return" hidden data-icon="back">回到长卷 <small>Back</small></button>
 <button id="motion" title="Switch between still and motion"></button><button id="layers" title="Layers" aria-label="图层 Layers" aria-expanded="false" data-icon="layers"><span class="hide">图层</span></button><i class="divider"></i><button id="full" data-icon="full" title="Fullscreen" aria-label="全屏 Fullscreen"></button><button class="primary" id="tour" title="Play tour"></button></nav></header>
-<section id="stage"><canvas id="view" tabindex="0" aria-label="成都长卷。左右拖动，滚轮缩放。Drag to explore, scroll to zoom."></canvas>
-<div class="pair" id="tools"><button data-icon="minus" id="less" title="Zoom out" aria-label="Zoom out"></button><button id="z" title="Reset zoom"></button><button id="more" data-icon="plus" title="Zoom in" aria-label="Zoom in"></button><i class="divider"></i><button id="fit" data-icon="fit" title="Full scroll" aria-label="Full scroll"></button></div>
+<section id="stage"><canvas id="view" tabindex="0" aria-label="成都长卷。拖动或滚动画卷，点院门进院。Drag or scroll to travel. Select the gate to enter the courtyard."></canvas>
+<div id="pins"></div><div class="pair" id="tools"><button data-icon="minus" id="less" title="Zoom out" aria-label="Zoom out"></button><button id="z" title="Reset zoom"></button><button id="more" data-icon="plus" title="Zoom in" aria-label="Zoom in"></button><i class="divider"></i><button id="fit" data-icon="fit" title="Full scroll" aria-label="Full scroll"></button></div>
 <aside id="panel" hidden><div class="row"><strong>画卷图层</strong><button id="reset">全部显示</button><button id="close" data-icon="close" aria-label="Close"></button></div><div id="bits"></div><div class="row"><label for="depth">景深</label><small id="amount"></small></div><input id="depth" type="range" min="0" max="100" value="75"></aside>
 <div id="loading">正在展卷</div></section>
-<footer><div class="line"><div class="pair"><em id="number"></em><b id="place"></b></div><div class="hint">左右拖动画卷　·　滚轮或双指缩放</div><div class="pair"><button id="prev" data-icon="back" aria-label="Previous"></button><button id="all">全卷</button><button id="next" data-icon="next" aria-label="Next"></button></div></div>
-<div id="map" role="slider" aria-label="Scroll position" aria-valuemin="0" aria-valuemax="100" tabindex="0"><img alt="" draggable="false"><div id="window"></div></div><div id="labels"></div></footer></main>
-<script src="player.js"></script></body></html>
+<footer><div class="line"><div class="pair"><em id="number"></em><b id="place"></b></div><div class="hint" id="guide">拖动或滚动浏览　·　点击标记进入</div><div class="pair"><button id="prev" data-icon="back" aria-label="Previous"></button><button id="all">全卷</button><button id="next" data-icon="next" aria-label="Next"></button></div></div>
+<div id="map" role="slider" aria-label="Scroll position" aria-valuemin="0" aria-valuemax="100" tabindex="0"><img alt="" draggable="false"><div id="window"></div></div><div id="labels"></div><div id="rooms" hidden></div></footer></main>
+<script type="module" src="player.js?v=59"></script></body></html>

@@ -20,7 +20,7 @@ For root-domain hosting, omit those variables. The `.openai/hosting.json` identi
 ## Content and interaction
 
 - Home: introduction, selected work, toolkit, experience and contact on a paper-white ground, with the Chengdu scroll at the foot of the page.
-- Chengdu scroll (`components/chengdu/`): a strip of the painting that drifts slowly and can be dragged, swiped or moved with the arrow keys. "Explore the painting" opens the full handscroll at `/chengdu/`, a standalone page in `public/chengdu/` (`index.html`, `player.js`, `scene.json`, WebP layers in the 8704 x 1088 coordinate system). It is version 58 of the 2.5D handscroll; the layer PNG originals are kept outside this repository. Motion is off by default under `prefers-reduced-motion`.
+- Chengdu scroll (`components/chengdu/`): a strip of the painting that drifts slowly and can be dragged, swiped or moved with the arrow keys. "Explore the painting" opens the full handscroll at `/chengdu/`, a standalone page in `public/chengdu/` (`index.html`, `player.js`, `scene.json`, WebP layers in the 8704 x 1088 coordinate system). It is version 59 of the 2.5D handscroll, with six places (`places/`) that open as their own scenes; the PNG originals are kept outside this repository. Motion is off by default under `prefers-reduced-motion`.
 - The two hero clouds are cut from the same painting. Headings use Newsreader (OFL), self-hosted from `app/fonts/`.
 - Financial NLP: architecture explorer and model evaluation comparison. No stale backtest returns or investment performance claims.
 - Mental-health NLP and operations: supporting case studies with scope/limitations.
