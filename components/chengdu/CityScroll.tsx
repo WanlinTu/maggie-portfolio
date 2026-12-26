@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { sitePath } from '@/lib/site-path';
-import ScrollViewer from './ScrollViewer';
 import styles from './CityScroll.module.css';
 
 /** Drift speed in CSS pixels per second. Slow enough to read as stillness at a glance. */
@@ -17,15 +16,14 @@ const RESUME_MS = 3200;
  * edges of the window and drifts sideways very slowly. Dragging, swiping or the
  * arrow keys move it by hand; drifting stops while the visitor is touching it,
  * while the pointer rests on it, when it is off screen, and for anyone who asks
- * for reduced motion. "Explore" opens the full painting in a deep-zoom viewer.
+ * for reduced motion. "Explore" opens the full handscroll, a standalone page
+ * in public/chengdu/.
  */
 export default function CityScroll() {
   const frameRef = useRef<HTMLDivElement>(null);
   const artRef = useRef<HTMLImageElement>(null);
-  const exploreRef = useRef<HTMLButtonElement>(null);
   const [paused, setPaused] = useState(false);
   const [canDrift, setCanDrift] = useState(false);
-  const [viewerAt, setViewerAt] = useState<number | null>(null);
 
   // Everything the animation loop touches lives in one ref, so moving the scroll never re-renders React.
   const state = useRef({ x: 0, max: 0, dir: 1, velocity: 0, dragging: false, hover: false, holdUntil: 0, visible: false, paused: false, reduced: false });
@@ -149,18 +147,6 @@ export default function CityScroll() {
     apply();
   };
 
-  const openViewer = () => {
-    const s = state.current;
-    const frame = frameRef.current;
-    const art = artRef.current;
-    const centre = frame && art && art.offsetWidth ? (s.x + frame.clientWidth / 2) / art.offsetWidth : 0.5;
-    setViewerAt(Math.min(Math.max(centre, 0), 1));
-  };
-  const closeViewer = useCallback(() => {
-    setViewerAt(null);
-    exploreRef.current?.focus({ preventScroll: true });
-  }, []);
-
   return (
     <section className={styles.scroll} aria-label="Chengdu panorama">
       <div className={styles.bar}>
@@ -171,9 +157,9 @@ export default function CityScroll() {
               {paused ? 'Resume drift' : 'Pause drift'}
             </button>
           ) : null}
-          <button ref={exploreRef} type="button" className={styles.action} aria-haspopup="dialog" onClick={openViewer}>
+          <a className={styles.action} href={sitePath('/chengdu/index.html')}>
             <span lang="zh-Hans">展开长卷</span> · Explore the painting
-          </button>
+          </a>
         </div>
       </div>
 
@@ -195,18 +181,16 @@ export default function CityScroll() {
           ref={artRef}
           className={styles.art}
           src={sitePath('/chengdu/strip-1x.webp')}
-          srcSet={`${sitePath('/chengdu/strip-1x.webp')} 2448w, ${sitePath('/chengdu/strip-2x.webp')} 4896w`}
-          sizes="(max-width: 700px) 1068px, (max-width: 1580px) 151vw, max(100vw, 2385px)"
-          width={2448}
-          height={390}
+          srcSet={`${sitePath('/chengdu/strip-1x.webp')} 2720w, ${sitePath('/chengdu/strip-2x.webp')} 5440w`}
+          sizes="(max-width: 708px) 1360px, (max-width: 1583px) 192vw, max(100vw, 3040px)"
+          width={2720}
+          height={340}
           loading="lazy"
           decoding="async"
           draggable={false}
-          alt="Illustrated panorama of Chengdu: grey-tiled Sichuan courtyard houses and pavilions along the river, a covered bridge with stone arches, and the modern skyline behind."
+          alt="Painted handscroll of Chengdu: grey-tiled lanes and courtyards, a street with shops and a bus stop, the Anshun covered bridge, a boat on the Jin River and the Wangjiang pavilion."
         />
       </div>
-
-      {viewerAt !== null ? <ScrollViewer startAt={viewerAt} onClose={closeViewer} /> : null}
     </section>
   );
 }
