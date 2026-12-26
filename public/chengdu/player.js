@@ -1,21 +1,21 @@
 'use strict';
-let scene,layers=[];
-const $=id=>document.getElementById(id),W=8704,H=1088,c=$('view'),g=c.getContext('2d',{alpha:false}),map=$('map'),mini=$('window');
+const $=id=>document.getElementById(id),scene=await fetch('scene.json?v=59').then(r=>{if(!r.ok)throw Error('scene.json '+r.status);return r.json()}).catch(e=>{$('loading').textContent='画卷载入失败 · '+e.message;throw e}),{layers,places}=scene,c=$('view'),g=c.getContext('2d',{alpha:false}),map=$('map'),mini=$('window');
+let W=scene.width,H=scene.height,room=null,origin=null,detail=-1;
 const glyph={layers:'M2 8 12 3 22 8 12 13Z M2 12 12 17 22 12 M2 16 12 21 22 16',full:'M9 4H4V9 M15 4H20V9 M4 15V20H9 M15 20H20V15',plus:'M4 12H20 M12 4V20',minus:'M4 12H20',close:'M6 6 18 18M6 18 18 6',fit:'M3 7H21V17H3Z M8 7V17M16 7V17',back:'M15 5 8 12 15 19',next:'M9 5 16 12 9 19',play:'M6 4 19 12 6 20Z',pause:'M8 5V19M16 5V19',waves:'M2 8Q4.5 5 7 8T12 8 17 8 22 8 M2 15Q4.5 12 7 15T12 15 17 15 22 15',still:'M3 4H21V20H3ZM3 16 9 10 14 15 17 12 21 16'};
 const icon=k=>'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+glyph[k]+'"/></svg>';
 document.querySelectorAll('[data-icon]').forEach(a=>a.insertAdjacentHTML('afterbegin',icon(a.dataset.icon)));
 const stops=[['老街巷',930,590,1.04],['我和婆婆',2445,782,1.52],['三只耳',3390,590,1.08],['公交站',4495,573,1],['看棋',4830,863,1.98],['安顺廊桥',5840,588,1.02],['锦江',7040,623,1.14],['望江楼',7860,544,1]];
 const groups={sky:['远山与天际线',4400],city:['街巷与廊桥',5840],roofs:['近处屋檐',820],family:['我和婆婆',2495],dogs:['四只小狗',1770],birds:['麻雀',1170],traffic:['公交与电动车',4440],grandpa:['看棋 · Grandpa',4760],fishing:['钓鱼人',5000],boat:['乌篷船与倒影',7110],garden:['望江楼与竹林',7870],tea:['茶座与麻将',8090]};
 const hidden=new Set(),clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),mix=(x,y,s)=>x+s*(y-x),ease=t=>t*t*(3-2*t);
-let w,h,dpr,unit,cam={x:2490,y:665,z:1.16},ready=false,flat=false,flight=null,tour=null,select=-2,clock=0,prevTime=0,dirty=true;
+let w,h,dpr,unit,cam={x:1840,y:722,z:1.3},ready=false,flat=false,flight=null,tour=null,select=-2,clock=0,prevTime=0,dirty=true;
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let firstTour=true,motion=!reduced,depth=.75,ax=0,ay=0,tx=0,ty=0,tilt=0,busTime=0,arrival=false;
 function bound(p){
- let z=clamp(p.z,1,4.2),dx=w/2/unit/z,dy=h/2/unit/z;
- return {x:clamp(p.x,dx,W-dx),y:clamp(p.y,dy,H-dy),z}
+ let z=clamp(p.z,1,limit()),dx=w/2/unit/z,dy=h/2/unit/z;
+ return {x:dx>=W/2?W/2:clamp(p.x,dx,W-dx),y:dy>=H/2?H/2:clamp(p.y,dy,H-dy),z}
 }
 function resize(){
- w=c.clientWidth;h=c.clientHeight;dpr=Math.min(2,devicePixelRatio,4096/w,2400/h);c.width=Math.round(w*dpr);c.height=Math.round(h*dpr);unit=Math.max(w/W,h/H);cam=bound(cam);dirty=true
+ w=c.clientWidth;h=c.clientHeight;dpr=Math.min(2,devicePixelRatio,4096/w,2400/h);c.width=Math.round(w*dpr);c.height=Math.round(h*dpr);unit=room?Math.min(w/W,h/H):Math.max(w/W,h/H);cam=bound(cam);dirty=true
 }
 function badge(){
  $('motion').innerHTML=icon(motion?'waves':'still')+'<span class="hide">'+(motion?'微动':'静观')+'</span>';
@@ -30,12 +30,13 @@ function jump(x,y,z,instant=false){
  flight={from,to,t:0,d:clamp(.45+Math.abs(to.x-from.x)/3400,.55,1.85)}
 }
 function locationAt(n,instant=false){
+ if(room){focusRoom(n);return}
  let [name,x,y,z]=stops[(n+stops.length)%stops.length];jump(x,y,z,instant)
 }
-function overview(){stop();flat=!flat}
+function overview(){if(room){detail=-1;jump(W/2,H/2,1,true);return}stop();flat=!flat}
 function zoom(f,X=w/2,Y=h/2){
  if(flat){jump(W/2+(X-w/2)/scale(),H/2+(Y-h/2)/scale(),1,true);return}
- let b=scale(),z=clamp(cam.z*f,1,4.2),q=1/b-1/(unit*z)
+ let b=scale(),z=clamp(cam.z*f,1,limit()),q=1/b-1/(unit*z)
  jump(cam.x+(X-w/2)*q,cam.y+(Y-h/2)*q,z,true)
 }
 function toggleTour(){
@@ -44,9 +45,10 @@ function toggleTour(){
  stop();if(cam.x<3200)busTime=0;firstTour=false;tour=true;badge()
 }
 function hud(s){
- let i=flat?-1:stops.reduce((j,v,k)=>Math.abs(v[1]-cam.x)<Math.abs(stops[j][1]-cam.x)?k:j,0)
+ updatePins(s);if(room){roomHud(s);return}
+ let i=flat?-1:cam.x>1475&&cam.x<2140?8:stops.reduce((j,v,k)=>Math.abs(v[1]-cam.x)<Math.abs(stops[j][1]-cam.x)?k:j,0)
  if(i!==select){
- select=i;$('number').textContent=i<0?'':'0'+(i+1);$('place').textContent=i<0?'成都全卷':stops[i][0];
+ select=i;$('number').textContent=i<0?'':i===8?'01 · 02':'0'+(i+1);$('place').textContent=i<0?'成都全卷':i===8?'院门':stops[i][0];
  Array.from($('labels').children).forEach((a,n)=>a.classList.toggle('active',n===i));$('all').textContent=flat?'返回':'全卷'}
  let range=flat?1:w/(s*W),left=flat?0:cam.x/W-range/2
  mini.style.left=left*100+'%';mini.style.width=range*100+'%';mini.style.top=(flat?0:(cam.y-h/2/s)/H)*100+'%';mini.style.height=(flat?1:h/s/H)*100+'%';
@@ -63,48 +65,198 @@ for(let [id,[name]] of Object.entries(groups)){
  el.querySelector('button').onclick=()=>reveal(id)
 }
 stops.forEach(([label],i)=>{let b=document.createElement('button');b.textContent=label;b.onclick=()=>locationAt(i);$('labels').appendChild(b)});
-function panel(show){$('panel').hidden=!show;$('layers').setAttribute('aria-expanded',show);$('layers').classList.toggle('active',show)}
+function panel(show){dirty=true;$('panel').hidden=!show;$('layers').setAttribute('aria-expanded',show);$('layers').classList.toggle('active',show)}
 $('reset').onclick=()=>{hidden.clear();document.querySelectorAll('#bits input').forEach(el=>el.checked=true);dirty=true};
 $('amount').textContent='75%';$('depth').oninput=e=>{depth=e.target.value/100;$('amount').textContent=e.target.value+'%';motion=true;badge();dirty=true};
 $('close').onclick=()=>panel(false);$('layers').onclick=()=>panel($('panel').hidden)
 $('all').onclick=$('fit').onclick=overview;$('tour').onclick=toggleTour;$('motion').onclick=()=>{motion=!motion;badge();dirty=true};
-$('prev').onclick=()=>locationAt(select<0?7:select-1);$('next').onclick=()=>locationAt(select+1);
-$('more').onclick=()=>zoom(1.3);$('less').onclick=()=>zoom(1/1.3);$('z').onclick=()=>jump(cam.x,544,1);
-$('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{document.body.classList.toggle('focus');document.querySelector('footer').hidden=document.body.classList.contains('focus')}};
-const touches=new Map();let startDist=0,drag=null;
-function dist(){let [a,b]=touches.values();return Math.hypot(a.x-b.x,a.y-b.y)}
+// Place coordinates in the street painting, then independent cameras inside each place.
+const stage=$('stage'), buttons=places.map(p=>{
+ let el=document.createElement('button');el.id='pin-'+p.id;el.textContent=p.name+' ›';el.title=p.title;el.hidden=true
+ el.onclick=()=>visit(p);$('pins').append(el);return el
+})
+let pinOn=true
+function updatePins(s){
+ for(let i=0;i<places.length;i++){
+  let p=places[i],el=buttons[i],x=(p.pin[0]-cam.x)*s+w/2,y=(p.pin[1]-cam.y)*s+h/2-14
+  el.hidden=!!(room||tour||flat||flight||!pinOn||!$('panel').hidden||x<60||x>w-60||y<42||y>h||y<108&&x>w-310)
+  if(!el.hidden){el.style.left=x+'px';el.style.top=y+'px'}
+ }
+}
+function limit(){return room?Math.max(4,Math.max(w/W,h/H)/unit*2.3):4.2}
+function flash(){
+ stage.classList.remove('changing');void stage.offsetWidth;stage.classList.add('changing')
+}
+function switchUI(){
+ document.body.classList.toggle('inside',!!room)
+ for(let key of ['motion','layers','tour','yard','labels'])$(key).hidden=!!room
+ for(let key of ['return','rooms'])$(key).hidden=!room
+ $('fit').title=room?'Fit this scene':'Full scroll';$('fit').setAttribute('aria-label',$('fit').title)
+ $('guide').textContent=room?'点击画中细节　·　拖动浏览':'拖动或滚动浏览　·　点击标记进入'
+ $('all').textContent=room?'全景':'全卷'
+ $('map').querySelector('img').src=room?room.img.src:scene.mini
+ $('map').style.setProperty('--ratio',W+'/'+H)
+ $('map').setAttribute('aria-label',room?room.name+' · Position':'Scroll position')
+ $('rooms').replaceChildren()
+ if(room){
+  $('place').textContent=room.name
+  room.views.forEach(([label],i)=>{let b=document.createElement('button');b.textContent=label;b.onclick=()=>focusRoom(i);$('rooms').append(b)})
+ }
+ select=-2;resize();flash()
+}
+function visit(p){
+ if(!ready||room)return
+ cancelDrag();stop();panel(false);origin={cam:{...cam},flat};room=p;detail=-1;flat=false
+ W=p.img.naturalWidth;H=p.img.naturalHeight;switchUI()
+ cam=bound({x:W*.51,y:H*.63,z:Math.max(w/W,h/H)/unit*1.065})
+ paint();$('return').focus({preventScroll:true})
+}
+function leave(){
+ if(!room)return
+ cancelDrag();stop();room=null;W=scene.width;H=scene.height;switchUI()
+ flat=origin.flat;cam=bound(origin.cam);origin=null;paint();c.focus({preventScroll:true})
+}
+function focusRoom(n){
+ detail=(n+room.views.length)%room.views.length
+ let [,x,y]=room.views[detail]
+ jump(x*W,y*H,Math.max(w/W,h/H)/unit*2.05)
+}
+function roomHud(s){
+ let rx=Math.min(1,w/(W*s)),ry=Math.min(1,h/(H*s))
+ Object.assign(mini.style,{left:(cam.x/W-rx/2)*100+'%',top:(cam.y/H-ry/2)*100+'%',width:rx*100+'%',height:ry*100+'%'})
+ map.setAttribute('aria-valuenow',Math.round(100*cam.x/W))
+ $('z').textContent=Math.round(100*cam.z)+'%'
+ Array.from($('rooms').children).forEach((b,k)=>b.classList.toggle('active',k===detail))
+}
+function paintRoom(){
+ let s=scale(),dx=(w/2-cam.x*s),dy=(h/2-cam.y*s)
+ g.setTransform(dpr,0,0,dpr,0,0);g.fillStyle='#eee9df';g.fillRect(0,0,w,h)
+ g.imageSmoothingQuality='high';g.drawImage(room.img,dx,dy,W*s,H*s)
+ updatePins(s);roomHud(s);dirty=false
+}
+$('yard').onclick=()=>visit(places.find(p=>p.id==='yard'))
+$('return').onclick=leave
+$('prev').onclick=()=>room?focusRoom(detail<=0?-1:detail-1):locationAt(select===8?0:select<0?7:select-1)
+$('next').onclick=()=>room?focusRoom(detail+1):locationAt(select===8?1:select+1)
+$('more').onclick=()=>{detail=-1;zoom(1.3)}
+$('less').onclick=()=>{detail=-1;zoom(1/1.3)}
+$('z').onclick=()=>room?overview():jump(cam.x,544,1)
+$('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{document.body.classList.toggle('focus');document.querySelector('footer').hidden=document.body.classList.contains('focus')}}
+const touches=new Map()
+let drag=null,down=null,pinch=null
 function pt(e){let b=c.getBoundingClientRect();return {x:e.clientX-b.left,y:e.clientY-b.top}}
-c.onpointerdown=e=>{
- panel(false);stop();c.setPointerCapture(e.pointerId);let a=pt(e);touches.set(e.pointerId,a)
- if(flat){zoom(1,a.x,a.y)}
- if(touches.size===2)startDist=dist()
- drag=a
+function fingers(){let [a,b]=touches.values();return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,d:Math.hypot(a.x-b.x,a.y-b.y)}}
+function hit(p){
+ let x=cam.x+(p.x-w/2)/scale(),y=cam.y+(p.y-h/2)/scale()
+ if(room){
+  let d=Infinity,n=-1
+  room.views.forEach(([,u,v],i)=>{let r=Math.hypot(x-W*u,y-H*v);if(r<d&&r<Math.min(W,H)*.19){n=i;d=r}})
+  return n
+ }
+ return places.find(({hit:[a,b,c,d]})=>x>=a&&x<=c&&y>=b&&y<=d)
 }
-c.onpointermove=e=>{
- let p=pt(e);
- tx=clamp((.5-p.x/w)*2,-1,1);ty=clamp((.5-p.y/h)*2,-1,1)
- if(!touches.has(e.pointerId))return;
+function cancelDrag(){
+ touches.clear();down=drag=pinch=null;stage.classList.remove('dragging');dirty=true
+}
+function pan(dx,dy){
+ stop();detail=-1;const s=scale()
+ cam=bound({x:cam.x+dx/s,y:cam.y+dy/s,z:cam.z})
+}
+function press(e){
+ if(!ready||e.button>0)return
+ e.preventDefault();c.focus({preventScroll:true});stop();panel(false)
+ let p=pt(e);touches.set(e.pointerId,p)
+ try{c.setPointerCapture(e.pointerId)}catch{}
+ if(touches.size===1){down={...p,flat};drag=p;stage.classList.add('dragging')}
+ else {down=null;pinch=fingers()}
+ if(flat)zoom(1,p.x,p.y)
+}
+function move(e){
+ let p=pt(e)
+ if(e.target===c||touches.has(e.pointerId)){tx=clamp(1-p.x*2/w,-1,1);ty=clamp(1-p.y*2/h,-1,1)}
+ if(!touches.has(e.pointerId)){
+  if(e.target===c&&ready&&e.pointerType!=='touch'){
+   let point=hit(p);c.style.cursor=flat?'zoom-in':(room?point>=0:!!point)?'pointer':'grab'
+  }
+  return
+ }
+ e.preventDefault()
+ if(down&&Math.hypot(p.x-down.x,p.y-down.y)>4)down=null
  touches.set(e.pointerId,p)
- if(touches.size===2){
- let [a,b]=touches.values(),d=dist();if(d>0&&startDist>0)zoom(d/startDist,(a.x+b.x)/2,(a.y+b.y)/2);startDist=d
- }else if(drag){
- let s=scale();cam=bound({x:cam.x+(drag.x-p.x)/s,y:cam.y+(drag.y-p.y)/s,z:cam.z});dirty=true
- }drag=p
+ if(touches.size>=2){
+  let f=fingers()
+  if(pinch&&pinch.d>0&&f.d>0){zoom(f.d/pinch.d,pinch.x,pinch.y);pan(pinch.x-f.x,pinch.y-f.y)}
+  pinch=f
+ }else if(drag&&!down){pan(drag.x-p.x,drag.y-p.y);c.style.cursor='grabbing'}
+ if(!down)drag=p
 }
-c.onlostpointercapture=c.onpointerup=c.onpointercancel=e=>{touches.delete(e.pointerId);drag=Array.from(touches.values())[0]||null;if(!drag&&e.pointerType==='touch')tx=ty=0}
+function release(e){
+ if(!touches.has(e.pointerId))return
+ let pin=down?.pin,tap=down&&e.type==='pointerup'&&!down.flat&&touches.size===1&&Math.hypot(pt(e).x-down.x,pt(e).y-down.y)<=4
+ touches.delete(e.pointerId);down=null;pinch=null;drag=[...touches.values()][0]
+ if(!touches.size){cancelDrag();c.style.cursor='grab';if(e.pointerType==='touch')tx=ty=0}
+ if(tap){
+  let item=pin||hit(pt(e))
+  if(room){if(item>=0)focusRoom(item)}
+  else if(item)visit(item)
+ }
+}
+c.addEventListener('pointerdown',press)
+$('pins').addEventListener('pointerdown',e=>{
+ const i=buttons.indexOf(e.target)
+ if(i<0)return
+ press(e);if(down)down.pin=places[i]
+})
+window.addEventListener('pointermove',move,{passive:false})
+for(let type of ['pointerup','pointercancel'])window.addEventListener(type,release)
+window.addEventListener('blur',cancelDrag)
 c.onpointerleave=()=>{tx=ty=0}
-c.onwheel=e=>{e.preventDefault();let p=pt(e);if(e.shiftKey||Math.abs(e.deltaX)>Math.abs(e.deltaY)){jump(cam.x+(e.deltaX||e.deltaY)/scale(),cam.y,cam.z,true)}else zoom(Math.exp(-clamp(e.deltaY,-120,120)*(e.ctrlKey?.012:.0027)),p.x,p.y)}
-c.ondblclick=e=>{let p=pt(e);zoom(cam.z>=2?1/cam.z:2,p.x,p.y)}
-function seek(e){let b=map.getBoundingClientRect();jump((e.clientX-b.x)*W/b.width,cam.z>1.01?(e.clientY-b.y)*H/b.height:544,flat?1:cam.z,true)}
-map.onpointerdown=e=>{map.setPointerCapture(e.pointerId);seek(e)};map.onpointermove=e=>{if(map.hasPointerCapture(e.pointerId))seek(e)}
-window.onkeydown=e=>{
- if(e.target.type==='range'||e.altKey||e.metaKey||e.ctrlKey)return;
- if(e.code==='Space'&&e.target.tagName!=='BUTTON'){toggleTour();e.preventDefault()}
- if(e.key==='ArrowRight')$('next').click();if(e.key==='ArrowLeft')$('prev').click();
- if(e.key==='Escape'){stop();panel(false)}
- if(e.key==='0')overview();if(/^[1-8]$/.test(e.key))locationAt(+e.key-1)
- if(e.key==='='||e.key==='+')zoom(1.3);if(e.key==='-')zoom(1/1.3)
+function wheel(e){
+ if(!ready||$('panel').contains(e.target))return
+ e.preventDefault();let p=pt(e),m=e.deltaMode===1?18:e.deltaMode===2?w*.8:1
+ let x=e.deltaX*m,y=e.deltaY*m
+ if(e.ctrlKey||e.metaKey){detail=-1;zoom(Math.exp(-clamp(y,-100,100)*.012),p.x,p.y);return}
+ if(flat)jump(cam.x,cam.y,1,true)
+ if(room&&cam.z<=1.001)zoom(Math.max(w/W,h/H)/unit*1.24)
+ // A mouse wheel travels along the scroll. Trackpad diagonals also move vertically.
+ if(Math.abs(x)>Math.abs(y)*.14){pan(x,e.shiftKey?0:y);return}
+ if(room&&W*scale()<=w+.5&&H*scale()>h+.5)pan(0,y)
+ else if(room&&!e.shiftKey){
+   let before=cam.x;pan(y||x,0);if(Math.abs(cam.x-before)<.01)pan(0,y)
+ }else pan(y||x,0)
 }
+window.addEventListener('wheel',wheel,{passive:false})
+let lastScale=1
+c.addEventListener('gesturestart',e=>{e.preventDefault();lastScale=1})
+c.addEventListener('gesturechange',e=>{e.preventDefault();if(touches.size<2){let p=pt(e);zoom(e.scale/lastScale,p.x,p.y)}lastScale=e.scale})
+c.ondblclick=e=>{let p=pt(e),k=hit(p);if(room?k>=0:k)return;detail=-1;zoom(cam.z>=2?1/cam.z:2,p.x,p.y)}
+function seek(e){
+ let b=map.getBoundingClientRect();detail=-1
+ let z=flat?1:cam.z
+ if(room&&z<=1.02)z=Math.max(w/W,h/H)/unit*1.6
+ jump((e.clientX-b.x)*W/b.width,(e.clientY-b.y)*H/b.height,z,true)
+}
+let scrub=null
+map.onpointerdown=e=>{e.preventDefault();scrub=e.pointerId;try{map.setPointerCapture(scrub)}catch{}seek(e)}
+window.addEventListener('pointermove',e=>{if(scrub===e.pointerId)seek(e)})
+for(let type of ['pointerup','pointercancel','blur'])window.addEventListener(type,()=>scrub=null)
+window.onkeydown=e=>{
+ if(e.altKey||e.metaKey||e.ctrlKey)return
+ if(e.key==='Escape'){if(room)leave();else if(!$('panel').hidden)panel(false);else if(flat)overview();else stop();return}
+ if(e.target.type==='range')return
+ if(e.code==='Space'&&e.target.tagName!=='BUTTON'&&!room){toggleTour();e.preventDefault()}
+ if(e.key.startsWith('Arrow')){
+  e.preventDefault();if(flat)jump(cam.x,cam.y,1,true)
+  if((e.key==='ArrowUp'||e.key==='ArrowDown')&&cam.z<=1.001)zoom(1.35)
+  let d=e.shiftKey?.55:.13
+  pan((e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0)*w*d,(e.key==='ArrowDown'?1:e.key==='ArrowUp'?-1:0)*h*d)
+ }
+ if(e.key==='0')overview()
+ if(/^[1-8]$/.test(e.key)&&(!room||+e.key<=room.views.length))locationAt(+e.key-1)
+ if(e.key==='='||e.key==='+')$('more').click();if(e.key==='-')$('less').click()
+ if(e.key.toLowerCase()==='c'&&!room)$('yard').click()
+}
+
 let seed=93075;function random(){seed=(1664525*seed+1013904223)>>>0;return seed/4294967296}
 const glints=[];
 for(let i=0;i<2150;i++){
@@ -132,6 +284,7 @@ function steam(t,x,y){
  }g.restore()
 }
 function paint(){
+ if(room){paintRoom();return}
  let S=scale(),X=flat?W/2:cam.x,Y=flat?H/2:cam.y,lo=X-w/2/S,hi=X+w/2/S;
  let live=motion&&!flat,off=live?depth:0;
  let px=off*(.53*ax+.33*tilt+.12*Math.sin(clock*.34)),py=off*.062*ay;
@@ -160,7 +313,7 @@ function paint(){
 }
 function step(dt){
  let lastX=cam.x
- if(motion){
+ if(motion&&!room){
   clock+=dt;
   const span=w/scale(),trigger=tour?4510-Math.min(490,span*.30):Math.min(4470,4550-span*.22);
   // The vehicle approaches once the shelter is inside the view. Shorten the approach on narrow screens.
@@ -176,13 +329,12 @@ function step(dt){
  }
  let f=1-Math.exp(-dt*4);ax=mix(ax,tx,f);ay=mix(ay,ty,f);
  tilt=mix(tilt,clamp((lastX-cam.x)/Math.max(.001,dt*110),-1,1),f)
- if(motion&&!flat||dirty)paint()
+ if(motion&&!flat&&!room||dirty)paint()
 }
 function loop(t){let dt=Math.min(.08,(t-prevTime)/1000);if(dt>=.015){prevTime=t;step(dt)}requestAnimationFrame(loop)}
 async function init(){
- scene=await fetch('scene.json').then(r=>{if(!r.ok)throw Error(r.status);return r.json()});layers=scene.layers;
  resize();badge();new ResizeObserver(resize).observe(c);map.querySelector('img').src=scene.mini
- await Promise.all(layers.map(async l=>{l.img=new Image;l.img.src=l.src;await l.img.decode();delete l.src}))
+ await Promise.all([...layers,...places].map(async l=>{l.img=new Image;l.img.src=l.src;await l.img.decode();delete l.src}))
  ready=true;paint();$('loading').hidden=true;requestAnimationFrame(loop)
 }
 init().catch(e=>{$('loading').textContent='画卷载入失败 · '+e.message;console.error(e)})
