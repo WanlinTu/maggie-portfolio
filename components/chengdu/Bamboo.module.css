@@ -15,7 +15,7 @@
 
 /* Mid widths: the navigation runs into the corner, so the bamboo drops into the empty band above the headline
    and its cropped top fades out like mist. */
-@media (min-width: 431px) and (max-width: 1239px) {
+@media (min-width: 439px) and (max-width: 1239px) {
   .bamboo {
     top: 92px;
     right: max(-10px, calc(50% - 340px));
