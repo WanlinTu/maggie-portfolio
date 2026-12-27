@@ -3,7 +3,7 @@ import { sitePath } from '@/lib/site-path';
 import Link from 'next/link';
 import { useState } from 'react';
 import { ArrowUpRight, Menu, X } from 'lucide-react';
-const links = [['About','/#about'],['Projects','/#projects'],['Experience','/#experience'],['Skills','/#skills']];
+const links = [['Work','/#work'],['Experience','/#experience'],['Education','/#education'],['Toolkit','/#toolkit']];
 export function Navigation() {
   const [open,setOpen] = useState(false);
   return <header className="site-nav container"><Link className="wordmark" href="/" aria-label="Maggie Tu home">Maggie<span>.</span></Link>
@@ -12,4 +12,4 @@ export function Navigation() {
     {open&&<nav id="mobile-navigation" className="mobile-menu" aria-label="Mobile navigation">{links.map(([label,href])=><Link onClick={()=>setOpen(false)} key={label} href={href}>{label}</Link>)}<a href={sitePath('/Maggie-Tu-Resume.pdf')}>Resume ↗</a><Link onClick={()=>setOpen(false)} href="/#contact">Let’s talk ↗</Link></nav>}
   </header>;
 }
-export function Footer(){return <footer className="site-footer container"><Link href="/" className="wordmark">Maggie<span>.</span></Link><p>Building bridges between technology and what’s next.</p><div className="footer-links"><a href="https://github.com/WanlinTu" target="_blank" rel="noreferrer">GitHub ↗</a><a href="https://www.linkedin.com/in/maggie-tu" target="_blank" rel="noreferrer">LinkedIn ↗</a></div></footer>}
+export function Footer(){return <footer className="site-footer container"><Link href="/" className="wordmark">Maggie<span>.</span></Link><p>Applied AI engineer · Founder, Qian Logic</p><div className="footer-links"><a href="https://github.com/WanlinTu" target="_blank" rel="noreferrer">GitHub ↗</a><a href="https://www.linkedin.com/in/maggie-tu" target="_blank" rel="noreferrer">LinkedIn ↗</a></div></footer>}

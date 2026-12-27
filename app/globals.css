@@ -26,7 +26,7 @@
 }
 
 *, *::before, *::after { box-sizing: border-box; }
-html { scroll-behavior: smooth; scroll-padding-top: 6rem; }
+html { scroll-behavior: smooth; scroll-padding-top: 1.5rem; }
 body { margin: 0; min-width: 320px; background: var(--cream); font-size: 16px; line-height: 1.6; }
 button, input, textarea, select { font: inherit; }
 button, a { -webkit-tap-highlight-color: transparent; }
@@ -179,7 +179,6 @@ button { color: inherit; }
   .skills-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 720px) {
-  html { scroll-padding-top: 4rem; }
   .container { width: calc(100% - 36px); }
   .site-nav { min-height: 72px; }
   .nav-links { display: none; }

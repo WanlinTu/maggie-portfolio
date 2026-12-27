@@ -1,31 +1,100 @@
-.corner { position: absolute; inset: 0 0 auto 0; height: 480px; z-index: 0; overflow: hidden; pointer-events: none; }
-
-/* Narrow and mid widths: only the outer half of the branch shows, reaching in from the right edge through the
-   empty band between the navigation and the headline. The rest, including the part cropped by the top of the
-   artwork, stays off screen. */
-.ginkgo {
+.corner {
+  position: absolute;
+  inset: 0 0 auto;
+  height: min(100%, 1120px);
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+}
+.branch {
   --width: 240px;
   position: absolute;
   top: 100px;
   right: calc(var(--width) * -0.39);
   width: var(--width);
-  max-width: none;
+  aspect-ratio: 906 / 596;
+}
+.ginkgo {
+  width: 100%;
   height: auto;
-  user-select: none;
   transform-origin: 100% 0;
   animation: sway 13s ease-in-out infinite alternate;
 }
-
-@media (min-width: 439px) { .ginkgo { --width: 220px; top: 80px; } }
-@media (min-width: 600px) { .ginkgo { --width: 270px; top: 76px; } }
-
-/* Wide screens: the whole branch hangs from the top right corner, in the margin beside the text column. */
+@media (min-width: 439px) { .branch { --width: 220px; top: 80px; } }
+@media (min-width: 600px) { .branch { --width: 270px; top: 76px; } }
 @media (min-width: 1240px) {
-  .ginkgo { --width: clamp(340px, 28vw, 520px); top: -4px; right: -4px; }
+  .branch { --width: clamp(340px, 28vw, 520px); top: -4px; right: -4px; }
 }
 
-@keyframes sway { from { transform: rotate(-0.4deg); } to { transform: rotate(0.5deg); } }
+.leaves { position: absolute; inset: 0; }
+.fall {
+  position: absolute;
+  width: 11%;
+  opacity: 0;
+  animation: descend var(--period) linear var(--delay) infinite;
+}
+.fall:nth-child(1) {
+  top: 39%; left: 27%; --period: 13s; --delay: -3s; --wind: 34px; --turn: 4.8s;
+}
+.fall:nth-child(2) {
+  top: 66%; left: 13%; --period: 16s; --delay: -9s; --wind: 86px; --turn: 6.3s;
+  width: 9%;
+}
+.fall:nth-child(3) {
+  top: 73%; left: 55%; --period: 14s; --delay: -6s; --wind: -46px; --turn: 5.5s;
+  width: 12%;
+}
+.fall:nth-child(4) {
+  top: 33%; left: 81%; --period: 17s; --delay: -1s; --wind: -82px; --turn: 7s;
+  width: 10%;
+}
 
+/* Clip off adjacent twigs. The falling motion and the leaf's flutter have independent rhythms. */
+.fall svg {
+  display: block;
+  width: 100%;
+  overflow: hidden;
+  transform-origin: 50% 55%;
+  animation: flutter var(--turn) ease-in-out var(--delay) infinite;
+}
+.fall:nth-child(even) svg { animation-direction: reverse; }
+.gold { clip-path: polygon(0 0,100% 0,100% 95%,76% 79%,64% 78%,27% 100%,0 100%); }
+.olive { clip-path: polygon(0 0,55% 0,64% 45%,100% 58%,100% 64%,80% 61%,38% 100%,0 100%); }
+.fan { clip-path: polygon(0 32%,52% 31%,80% 0,85% 0,66% 36%,100% 76%,100% 100%,0 100%); }
+
+@keyframes sway { from { transform: rotate(-0.4deg); } to { transform: rotate(0.5deg); } }
+@keyframes descend {
+  0% { transform: translate(0,0); opacity: 0; }
+  6% { opacity: 0.9; }
+  42% { opacity: 0.78; }
+  78%, 100% { transform: translate(var(--wind), 730px); opacity: 0; }
+}
+@keyframes flutter {
+  0% { transform: translateX(0) rotate(12deg) rotateY(22deg); }
+  24% { transform: translateX(65%) rotate(-48deg) rotateY(68deg); }
+  48% { transform: translateX(8%) rotate(10deg) rotateY(148deg); }
+  75% { transform: translateX(-57%) rotate(62deg) rotateY(245deg); }
+  100% { transform: translateX(0) rotate(12deg) rotateY(382deg); }
+}
+
+/* The smaller branch only shows its left half. Keep the leaves in the right margin. */
+@media (max-width: 1239px) {
+  .fall:nth-child(3) { left: 46%; --wind: -6px; }
+  .fall:nth-child(4) { display: none; }
+}
+@media (max-width: 959px) {
+  .fall { animation: driftOut 10.5s linear var(--delay) infinite; }
+  .fall:nth-child(1) { --offset: 0.25; --delay: -1.7s; }
+  .fall:nth-child(2) { --offset: 0.42; --delay: -5.2s; }
+  .fall:nth-child(3) { --offset: 0.08; --delay: -8.7s; }
+}
+@keyframes driftOut {
+  0% { transform: translate(0,0); opacity: 0; }
+  6% { opacity: 0.9; }
+  20% { transform: translate(calc(var(--width) * var(--offset)), 85px); opacity: 0.65; }
+  55%, 100% { transform: translate(calc(var(--width) * var(--offset) + 12px), 310px); opacity: 0; }
+}
 @media (prefers-reduced-motion: reduce) {
   .ginkgo { animation: none; }
+  .leaves { display: none; }
 }

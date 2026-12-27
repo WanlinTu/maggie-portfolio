@@ -5,7 +5,7 @@ import { sitePath } from '@/lib/site-path';
 
 export const metadata: Metadata = {
   title: 'ApplyMango',
-  description: 'A resume copilot built so that no bullet ships with a claim its source does not support.',
+  description: 'A Chrome extension that links each resume bullet to your work history and checks for unsupported claims.',
 };
 
 const stages: Stage[] = [
@@ -28,12 +28,47 @@ export default function ApplyMango() {
   return (
     <CaseShell
       title="ApplyMango"
-      lede="A Chrome copilot that tailors your resume to a job and fills the application form. The hard part isn’t writing. It’s guaranteeing the model never adds a skill, number or title you don’t have."
-      facts={[['Role', 'Founder · architect'], ['Status', 'Friends & family beta'], ['Built', 'Oct 2026 – now'], ['Stack', 'Python, Chrome MV3, Pydantic, OpenAI + Anthropic']]}
-      links={<><a href="https://applymango.com" target="_blank" rel="noreferrer">applymango.com ↗</a><a href="#evaluation">Evaluation ↓</a><a href="#code">Code ↓</a></>}
-      previous={{ href: '/projects/financial-nlp', label: 'Filing sentiment' }}
-      next={{ href: '/projects/noheat', label: 'Next: NoHeat Nashville' }}
+      lede="ApplyMango tailors your resume to a job posting and helps you fill out the application in Chrome. Each suggested bullet links back to a fact you saved, so you can check it before you apply."
+      facts={[['Interface', 'Chrome extension'], ['Backend', 'Python, Pydantic'], ['Models', 'OpenAI, Anthropic']]}
+      links={<><a href="https://applymango.com" target="_blank" rel="noreferrer">applymango.com ↗</a><a href="#demo">Demo ↓</a><a href="#evaluation">Evaluation ↓</a><a href="#code">Code ↓</a></>}
+      previous={{ href: '/#work', label: 'Featured project' }}
+      next={{ href: '/#research', label: 'Research' }}
     >
+      <Section title="ApplyMango in action" id="demo">
+        <video
+          className={s.demo}
+          aria-label="ApplyMango product demo"
+          controls
+          playsInline
+          preload="none"
+          width={1600}
+          height={900}
+          poster={sitePath('/projects/applymango-poster.png')}
+        >
+          <source src={sitePath('/projects/applymango-demo.mp4')} type="video/mp4" />
+          <track kind="captions" srcLang="en" label="English" src={sitePath('/projects/applymango-demo.vtt')} />
+          <a href={sitePath('/projects/applymango-demo.mp4')}>Open the demo video</a>
+        </video>
+        <p className={s.note}>
+          This silent 58-second demo uses fictional data and simulated AI responses.{' '}
+          <a className={s.transcript} href={sitePath('/projects/applymango-transcript.txt')}>Read the transcript</a>
+        </p>
+      </Section>
+
+      <Section title="Why I built it">
+        <p>A keyword score tells you how well your resume matches a job description. It can’t tell you whether you actually used a tool the employer wants. I wanted applicants to be able to check the evidence behind each suggestion.</p>
+        <p>I built a second review step for changes in meaning and separate rules for numbers and dates. If a bullet fails either check, the extension restores the source text and explains why.</p>
+      </Section>
+
+      <Section title="What it does">
+        <ul>
+          <li>Captures the job posting from 13 applicant-tracking systems.</li>
+          <li>Tailors resume bullets from your saved facts, each one cited.</li>
+          <li>Fills contact fields and answers you approved. Never salary, never passwords, never Submit.</li>
+          <li>Exports DOCX and PDF in your own template.</li>
+        </ul>
+      </Section>
+
       <Figure caption="Illustrative example with a fictional fact. The rejection message is the real one from the code.">
         <div className={s.pair}>
           <div className={s.pane}>
@@ -46,31 +81,10 @@ export default function ApplyMango() {
           </div>
         </div>
         <div className={s.verdict}><span className={`${s.pill} ${s.pillBad}`}>Rejected by rule check</span><span className={s.mono}>Metric or date not in the cited source</span></div>
-        <div className={s.verdict}><span className={`${s.pill} ${s.pillGood}`}>Shipped instead</span><span>The source wording, with the rejection reason logged for review.</span></div>
+        <div className={s.verdict}><span className={`${s.pill} ${s.pillGood}`}>Restored for review</span><span>The source wording, with the rejection reason logged for review.</span></div>
       </Figure>
 
-      <div className={s.split}>
-        <div className={s.splitText}>
-          <Section title="Why I built it">
-            <p>AI resume tools write fluently, but they quietly upgrade experience: a team project becomes “led”, an estimate becomes a metric. For a job application, one invented fact is worse than a weak bullet.</p>
-            <p>So the design goal was narrow: make tailoring fast, but make it structurally impossible for a bullet to ship with a claim its source doesn’t support.</p>
-          </Section>
-          <Section title="What it does">
-            <ul>
-              <li>Captures the job posting from 13 applicant-tracking systems.</li>
-              <li>Tailors resume bullets from your saved facts, each one cited.</li>
-              <li>Fills contact fields and answers you approved. Never salary, never passwords, never Submit.</li>
-              <li>Exports DOCX and PDF in your own template.</li>
-            </ul>
-          </Section>
-        </div>
-        <figure className={s.shot}>
-          <img src={sitePath('/projects/applymango-panel.jpg')} alt="ApplyMango side panel, Apply tab, before a job is captured" width={280} />
-          <figcaption className={s.caption}>The side panel before a job is captured.</figcaption>
-        </figure>
-      </div>
-
-      <Section title="Architecture: no bullet ships on the model’s word alone">
+      <Section title="How a draft gets checked">
         <p>Pick a stage to see what it does, how it fails, and where it lives.</p>
         <PipelineExplorer stages={stages} initial="rules" />
       </Section>
@@ -89,7 +103,7 @@ export default function ApplyMango() {
       </Section>
 
       <Section title="Evaluation" id="evaluation">
-        <p>Model audit, 24 Oct 2026: five real saved job descriptions, identical retrieval, prompts and checks. Failed runs are counted, not retried away.</p>
+        <p>I compared five model configurations on the same five job descriptions. The best run cost less than a cent per resume and passed review on four of five drafts. I counted failed runs and kept retrieval, prompts and checks fixed.</p>
         <DataTable
           numeric
           head={['Draft + review setup', 'USD / resume', 'Seconds', 'Quality gate', 'Completed']}
@@ -111,13 +125,13 @@ export default function ApplyMango() {
 
       <Section title="What broke, and what changed">
         <ul>
-          <li><strong>Cheap models ran out of room.</strong> At default reasoning, 8 of 10 runs exhausted the output budget or returned truncated JSON. Usage is now recovered from raw responses even when parsing fails.</li>
-          <li><strong>A Stable install broke the panel.</strong> On 26 Nov it was rolled back with one command. Each Stable activation keeps a backup and a rollback record.</li>
-          <li><strong>Fill on live sites is still checked by hand.</strong> The stress test covers capture and preview, not filling.</li>
+          <li><strong>Some drafts were cut short.</strong> At default reasoning, 8 of 10 runs exhausted the output budget or returned truncated JSON. Usage is now recovered from raw responses even when parsing fails.</li>
+          <li><strong>One release broke the side panel.</strong> I rolled it back with one command. Each release keeps a backup and a record of what changed.</li>
+          <li><strong>Live forms still need a manual check.</strong> The automated tests cover job capture and form previews. I check autofill separately on live sites.</li>
         </ul>
       </Section>
 
-      <Section title="Code: the rule a model can’t argue with" id="code">
+      <Section title="How the number check works" id="code">
         <p>Any number in a bullet must appear in the fact it cites. No rounding, no unit conversion, no “about”.</p>
         <Code file="resume_agent.py · deterministic_check">{ruleCheck}</Code>
       </Section>

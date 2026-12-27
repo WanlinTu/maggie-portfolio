@@ -1,4 +1,4 @@
-/* Paper ground, ink text, one cinnabar accent. The Chengdu scroll at the foot of the page is the only image. */
+/* Paper ground, ink text, one cinnabar accent. */
 .page {
   --paper: #FAF8F3;
   --ink: #1E2A2E;
@@ -38,7 +38,7 @@
 
 .main { display: flex; flex-direction: column; gap: 80px; }
 
-.hero { display: flex; flex-direction: column; gap: 20px; padding: 112px 0 40px; }
+.hero { display: flex; flex-direction: column; gap: 20px; padding: 112px 0 0; }
 .role { margin: 0; font-size: 13px; letter-spacing: 0.04em; color: var(--accent); }
 .title {
   margin: 0;
@@ -64,7 +64,39 @@
 }
 .mono { font-family: var(--mono); font-size: 11px; color: var(--quiet); white-space: nowrap; }
 
-/* Projects: a ruled list, not cards. */
+.feature {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 28px 0;
+  border-bottom: 1px solid var(--rule);
+}
+.feature h3 {
+  margin: 0;
+  font: 500 clamp(36px, 6vw, 44px)/1.05 var(--serif);
+  letter-spacing: -0.025em;
+}
+.feature p { margin: 0; color: var(--quiet); text-wrap: pretty; }
+.feature .featureIntro { font-size: 17px; line-height: 1.5; color: var(--ink); }
+.feature em { color: var(--ink); font-style: normal; font-weight: 500; }
+.page .caseLink {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 12px;
+  margin-top: 6px;
+  padding: 11px 17px;
+  font-size: 14px;
+  font-weight: 500;
+  border-radius: 6px;
+  background: var(--accent);
+  color: white;
+}
+.page .caseLink:hover { background: #823021; color: white; }
+@media (max-width: 620px) {
+  .feature { gap: 14px; padding-top: 24px; }
+}
+
 .works { display: flex; flex-direction: column; }
 .work {
   display: flex;
@@ -73,11 +105,9 @@
   padding: 18px 0;
   border-bottom: 1px solid var(--rule);
 }
-.workTop { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; flex-wrap: wrap; }
 .workName { font-family: var(--serif); font-size: 20px; line-height: 1.25; transition: color 0.2s ease; }
-.lead { padding: 22px 0; }
-.lead .workName { font-size: 26px; letter-spacing: -0.01em; }
-.workSummary { max-width: 46em; font-size: 14px; color: var(--quiet); }
+.workName span { font: 15px system-ui, sans-serif; color: var(--accent); }
+.workSummary { text-wrap: pretty; max-width: 46em; font-size: 14px; color: var(--quiet); }
 a.work:hover { color: var(--ink); }
 a.work:hover .workName { color: var(--accent); }
 
@@ -89,19 +119,26 @@ a.work:hover .workName { color: var(--accent); }
 
 .timeline { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
 .stop { display: flex; flex-direction: column; gap: 2px; padding: 16px 0; border-bottom: 1px solid var(--rule); }
-.stopTop { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.stopTop { display: flex; justify-content: space-between; align-items: baseline; gap: 2px 12px; flex-wrap: wrap; }
 .place { font-family: var(--serif); font-size: 19px; }
 .stopRole { font-size: 13px; color: var(--accent); }
-.stopWhat { font-size: 14px; color: var(--quiet); }
+.stopWhat { margin: 3px 0 0; font-size: 14px; color: var(--quiet); text-wrap: pretty; }
+.page .detailLink { align-self: flex-start; margin-top: 5px; font-size: 13px; }
+.page .detailLink:hover { text-decoration: underline; text-underline-offset: 3px; }
 
 .footer { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px 16px; padding-bottom: 8px; font-size: 13px; color: var(--quiet); }
 .contact { display: flex; gap: 16px; flex-wrap: wrap; }
 .contact a { color: var(--quiet); padding: 6px 0; }
 
+@media (min-width: 1240px) {
+  .hero { padding-top: 52px; }
+}
+
 @media (max-width: 520px) {
   .column { gap: 56px; }
+  .nav { gap: clamp(10px, 4vw, 20px); }
   .main { gap: 64px; }
-  .hero { padding: 96px 0 24px; }
+  .hero { padding: 96px 0 0; }
   .toolRow { grid-template-columns: 1fr; gap: 2px; }
 }
 

@@ -1,15 +1,30 @@
 import { sitePath } from '@/lib/site-path';
 import styles from './Ginkgo.module.css';
 
-/**
- * A ginkgo branch reaching in from the right, painted to match the line and muted colour of the Chengdu painting.
- * Decorative only: hidden from assistive tech, never in the way of the pointer, and kept clear of the text
- * at every width.
- */
+// Reuse the painted leaves at their original locations on the branch.
+const leaves = [
+  { crop: '238 222 133 122', shape: styles.gold },
+  { crop: '110 386 120 104', shape: styles.olive },
+  { crop: '496 416 127 138', shape: styles.fan },
+  { crop: '238 222 133 122', shape: styles.gold },
+];
+
 export default function Ginkgo() {
+  const painting = sitePath('/chengdu/ginkgo.webp');
   return (
     <div className={styles.corner} aria-hidden="true">
-      <img className={styles.ginkgo} src={sitePath('/chengdu/ginkgo.webp')} width={906} height={596} alt="" decoding="async" />
+      <div className={styles.branch}>
+        <img className={styles.ginkgo} src={painting} width={906} height={596} alt="" decoding="async" />
+        <div className={styles.leaves}>
+          {leaves.map(({ crop, shape }, index) => (
+            <span className={styles.fall} key={index}>
+              <svg className={shape} viewBox={crop} focusable="false">
+                <image href={painting} width="906" height="596" />
+              </svg>
+            </span>
+          ))}
+        </div>
+      </div>
     </div>
   );
 }

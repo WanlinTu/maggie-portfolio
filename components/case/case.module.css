@@ -61,10 +61,8 @@
 .sumRow { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; }
 .sumTotal { font-weight: 600; border-top: 1px solid var(--rule); padding-top: 6px; }
 
-.split { display: flex; gap: 32px; align-items: flex-start; flex-wrap: wrap; }
-.splitText { flex: 999 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 14px; }
-.shot { flex: 1 1 220px; margin: 0; display: flex; flex-direction: column; gap: 8px; }
-.shot img { width: 100%; max-width: 280px; height: auto; border-radius: 6px; border: 1px solid var(--line); }
+.demo { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; border-radius: 8px; }
+.page .transcript { text-decoration: underline; text-underline-offset: 3px; }
 
 .tableWrap { overflow-x: auto; background: #FFFFFF; border: 1px solid var(--line); border-radius: 6px; }
 .table { border-collapse: collapse; width: 100%; min-width: 560px; font-size: 13px; }
